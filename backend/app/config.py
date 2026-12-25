@@ -96,6 +96,23 @@ class Settings(BaseSettings):
     internal_tick_secret: SecretStr = SecretStr("")
     allowed_origins: str = "http://localhost:5173"
 
+    # Security Layer, Budget Shield & Email Alerts
+    app_secret_key: SecretStr = SecretStr("")
+    resend_api_key: SecretStr = SecretStr("")
+    alert_email_to: str = ""
+
+    sim_daily_budget_inr: float = 3.0
+    eval_daily_budget_inr: float = 25.0
+
+    rate_limit_sim_rpm: int = 10
+    rate_limit_ops_rpm: int = 20
+    rate_limit_eval_rpm: int = 60
+    max_chat_message_chars: int = 2000
+
+    captcha_enabled: bool = False
+    turnstile_site_key: str = ""
+    turnstile_secret_key: SecretStr = SecretStr("")
+
     # Domain & Runtime Defaults
     default_timezone: str = "Asia/Kolkata"
     log_level: str = "INFO"
