@@ -1,0 +1,46 @@
+# Secrets & Environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local Planning, Research Dumps & Agent Harness (Keep Public Repo Clean)
+_local/
+PRD.md
+IMPLEMENTATION_PLAN.md
+REQUIREMENTS_FOR_USER.md
+AGENTS.md
+GEMINI.md
+.agents/
+*.zip
+data/
+docs/ai_log.md
+scripts/*.txt
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+*.sqlite
+*.sqlite3
+*.db
+
+# Frontend / Node
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
