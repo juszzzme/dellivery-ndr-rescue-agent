@@ -115,6 +115,7 @@ class Conversation(Base):
         UniqueConstraint("tenant_hash", "awb", "ndr_id", name="uq_conversations_tenant_awb_ndr"),
         Index("idx_conv_queue", "tenant_hash", "is_eval", "status", desc("updated_at")),
         Index("idx_conv_awb", "tenant_hash", "awb"),
+        Index("idx_conv_eval_key_expires", "eval_key_expires_at"),
     )
 
     id: Mapped[uuid.UUID] = mapped_column(UUIDType, primary_key=True, default=uuid.uuid4)
@@ -160,6 +161,10 @@ class Conversation(Base):
     )
     is_eval: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
+    )
+    encrypted_eval_key: Mapped[str | None] = mapped_column(Text, nullable=True)
+    eval_key_expires_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     version: Mapped[int] = mapped_column(
         Integer, nullable=False, default=1, server_default=text("1")
