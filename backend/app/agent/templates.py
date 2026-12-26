@@ -461,7 +461,12 @@ def render_confirmation_echo(
     return "Please confirm: Cancel this order and mark it for Return to Origin (RTO)? (Yes / No)"
 
 
-def render_committed_success(lang: Language, action_type: str) -> str:
+def render_committed_success(
+    lang: Language,
+    action_type: str,
+    *,
+    payment_link: str | None = None,
+) -> str:
     if action_type == "rto":
         if lang == "hinglish":
             return "Dhanyavaad. Aapka order cancel/return (RTO) ke liye update kar diya gaya hai."
@@ -472,6 +477,23 @@ def render_committed_success(lang: Language, action_type: str) -> str:
         return "Done! Your order has been marked for cancellation and return (RTO)."
 
     if action_type == "payment-mode":
+        if payment_link:
+            if lang == "hinglish":
+                return (
+                    f"Done! Aapka order Prepaid par switch kar diya gaya hai. "
+                    f"Yahan pay karein: {payment_link}"
+                )
+            if lang == "hi":
+                return (
+                    f"हो गया! आपका ऑर्डर Prepaid में बदल दिया गया है। "
+                    f"यहाँ भुगतान करें: {payment_link}"
+                )
+            if lang == "ta":
+                return (
+                    f"முடிந்தது! உங்கள் ஆர்டர் Prepaid-க்கு மாற்றப்பட்டது. "
+                    f"இங்கே செலுத்தவும்: {payment_link}"
+                )
+            return f"Done! Your order has been switched to Prepaid. Pay here: {payment_link}"
         if lang == "hinglish":
             return "Done! Aapka order Prepaid par switch kar diya gaya hai. Payment link aapko bhej diya jayega."
         if lang == "hi":

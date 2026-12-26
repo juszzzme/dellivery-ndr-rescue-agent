@@ -61,7 +61,9 @@ async def _poll_default_tenant_ndrs(
     if not default_api_key:
         return 0, 0
     try:
-        ndrs = await tms_client.list_open_ndrs(default_api_key, status="open", is_background=True)
+        ndrs = await tms_client.list_open_ndrs(
+            default_api_key, status="open", is_background=True, max_pages=2
+        )
     except TMSError as exc:
         logger.warning("Tick NDR poll failed: %s", scrub_error_text(str(exc)))
         return 0, 0

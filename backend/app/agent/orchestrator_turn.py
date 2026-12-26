@@ -167,13 +167,13 @@ class OrchestratorTurnMixin:
         decision: FSMDecision,
         api_key: str,
         now_utc: datetime,
-    ) -> tuple[Conversation, list[str], bool, bool]:
+    ) -> tuple[Conversation, list[str], bool, bool, str | None]:
         """Row-lock conversation, verify `owner == 'bot'`, and run crash-safe TMS writes.
 
-        Returns `(conv, committed_actions, write_failed, aborted_by_human)`.
+        Returns `(conv, committed_actions, write_failed, aborted_by_human, verified_payment_link)`.
         """
         if not decision.commit_actions:
-            return conv, [], False, False
+            return conv, [], False, False, None
 
         locked = await self._lock_conversation(session, conv.id)  # type: ignore[attr-defined]
         if locked is None:
@@ -181,11 +181,12 @@ class OrchestratorTurnMixin:
         await session.refresh(locked)
         conv = locked
         if conv.owner != "bot":
-            return conv, [], False, True
+            return conv, [], False, True, None
 
         conv.version += 1
         committed: list[str] = []
         write_failed = False
+        verified_payment_link: str | None = None
         for action_name, action_payload in decision.commit_actions:
             try:
                 outbox_res = await execute_tms_write(
@@ -216,6 +217,10 @@ class OrchestratorTurnMixin:
                 break
             if outbox_res.status == "COMMITTED":
                 committed.append(action_name)
+                if action_name == "payment-mode":
+                    raw_link = str(outbox_res.tms_response.get("payment_link") or "").strip()
+                    if raw_link.startswith(("https://", "http://")):
+                        verified_payment_link = raw_link
             else:
                 write_failed = True
                 await self._record_event(  # type: ignore[attr-defined]
@@ -231,4 +236,4 @@ class OrchestratorTurnMixin:
                 break
         if not write_failed:
             conv.resolved_at = now_utc
-        return conv, committed, write_failed, False
+        return conv, committed, write_failed, False, verified_payment_link

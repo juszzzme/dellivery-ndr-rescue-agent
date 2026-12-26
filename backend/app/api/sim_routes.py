@@ -115,7 +115,10 @@ async def create_sandbox_ndr(
         ndr_event["awb"] = created["shipment"].get("awb")
     ndr_event.setdefault("ndr_id", f"NDR-{ndr_event.get('awb', uuid.uuid4().hex[:8])}")
     ndr_event.setdefault("reason_code", req.reason_code)
-    ndr_event.setdefault("brand", req.brand)
+    if req.brand and req.brand.strip() and req.brand.strip().lower() != "default":
+        ndr_event["brand"] = req.brand.strip()
+    else:
+        ndr_event.setdefault("brand", "default")
     ndr_event.setdefault("payment_mode", req.payment_mode)
 
     start_res = await orchestrator.start_conversation(

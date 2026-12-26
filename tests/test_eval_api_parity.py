@@ -77,6 +77,15 @@ class ParityStubLLM(LLMProvider):
                 ),
                 _stub_usage(),
             )
+        if "prepaid" in lower or "online pay" in lower:
+            return (
+                ExtractionResult(
+                    intent="switch_prepaid",
+                    detected_language="en" if "online" in lower else "hinglish",
+                    confidence=0.96,
+                ),
+                _stub_usage(),
+            )
         return (
             ExtractionResult(intent="unclear", detected_language="en", confidence=0.4),
             _stub_usage(),
@@ -144,10 +153,12 @@ async def _build_parity_harness(
             )
         if request.method == "GET" and request.url.path == "/v1/ndr":
             awb_q = request.url.params.get("awb")
-            items = [x for x in proxy.ndrs if x["awb"] == awb_q] if awb_q else list(proxy.ndrs)
-            return httpx.Response(
-                200, json={"data": items, "page": 1, "per_page": 50, "next_page": None}
-            )
+            if awb_q:
+                items = [x for x in proxy.ndrs if x["awb"] == awb_q]
+                return httpx.Response(
+                    200, json={"data": items, "page": 1, "per_page": 50, "next_page": None}
+                )
+            return orig_handle(request)
         if request.method == "POST" and request.url.path == "/v1/sandbox/ndr":
             body = request.read()
             import json
@@ -171,12 +182,10 @@ async def _build_parity_harness(
                 awb=awb,
                 ndr_id=f"NDR-{awb}",
                 phone=f"989900{seq:04d}",
-                brand="default",
+                brand="Wakefit",
                 reason_code=parsed.get("reason_code") or "CUSTOMER_NOT_REACHABLE",
                 lang=parsed.get("language") or "hinglish",
             )
-            # Omit brand so local fallback behavior can be verified if caller supplied brand
-            ndr.pop("brand", None)
             proxy.seed_shipment(awb, address=ndr["address"])
             proxy.ndrs.append(ndr)
             return httpx.Response(201, json=ndr)
@@ -826,6 +835,173 @@ async def test_brands_metrics_isolation_incremental_since_id_and_internal_tick()
             rs = await client.post("/api/sync-now")
             assert rs.status_code == 200
             assert rs.json() == {"polled": 1, "started": 0, "skipped": 1}
+    finally:
+        await tms_client.aclose()
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_red_first_prepaid_payment_link_surfaced_and_never_fabricated() -> None:
+    engine, _, app, proxy, _, tms_client, _, _, eval_key = await _build_parity_harness()
+    ndr_with_link = _make_ndr(
+        awb="DLVPRE1",
+        ndr_id="NDRPRE1",
+        phone="9877110001",
+        reason_code="COD_NOT_READY",
+        lang="en",
+    )
+    ndr_no_link = _make_ndr(
+        awb="DLVPRE2",
+        ndr_id="NDRPRE2",
+        phone="9877110002",
+        reason_code="COD_NOT_READY",
+        lang="en",
+    )
+    ndr_bad_link = _make_ndr(
+        awb="DLVPRE3",
+        ndr_id="NDRPRE3",
+        phone="9877110003",
+        reason_code="COD_NOT_READY",
+        lang="hinglish",
+    )
+    proxy.ndrs = [ndr_with_link, ndr_no_link, ndr_bad_link]
+    for item in proxy.ndrs:
+        proxy.seed_shipment(item["awb"], address=item["address"])
+
+    orig_apply = proxy._apply_mutation
+
+    def _custom_apply(awb: str, action: str, payload: dict[str, Any]) -> dict[str, Any]:
+        res = orig_apply(awb, action, payload)
+        if action == "payment-mode" and awb == "DLVPRE2":
+            res.pop("payment_link", None)
+        elif action == "payment-mode" and awb == "DLVPRE3":
+            res["payment_link"] = "javascript:alert(1)"
+        return res
+
+    proxy._apply_mutation = _custom_apply  # type: ignore[method-assign]
+
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            # 1. Verified https:// payment_link from TMS MUST be surfaced in confirmation reply
+            r0 = await client.post(
+                "/api/eval/conversations", json={"awb": "DLVPRE1", "tms_api_key": eval_key}
+            )
+            c1 = r0.json()["conversation_id"]
+            await client.post(
+                f"/api/eval/conversations/{c1}/messages", json={"text": "switch to online pay"}
+            )
+            r_conf1 = await client.post(
+                f"/api/eval/conversations/{c1}/messages", json={"text": "yes confirm"}
+            )
+            assert r_conf1.status_code == 200
+            reply1 = r_conf1.json()["messages"][0]["text"]
+            assert "https://pay.dellivery.example/DLVPRE1" in reply1
+            assert "shortly" not in reply1.lower()
+
+            # 2. Missing payment_link MUST NOT fabricate any URL
+            r0_b = await client.post(
+                "/api/eval/conversations", json={"awb": "DLVPRE2", "tms_api_key": eval_key}
+            )
+            c2 = r0_b.json()["conversation_id"]
+            await client.post(
+                f"/api/eval/conversations/{c2}/messages", json={"text": "switch to online pay"}
+            )
+            r_conf2 = await client.post(
+                f"/api/eval/conversations/{c2}/messages", json={"text": "yes confirm"}
+            )
+            reply2 = r_conf2.json()["messages"][0]["text"]
+            assert "http://" not in reply2 and "https://" not in reply2 and "upi://" not in reply2
+
+            # 3. Non-http/https payment_link (e.g. javascript:) MUST be rejected & never echoed
+            r0_c = await client.post(
+                "/api/eval/conversations", json={"awb": "DLVPRE3", "tms_api_key": eval_key}
+            )
+            c3 = r0_c.json()["conversation_id"]
+            await client.post(
+                f"/api/eval/conversations/{c3}/messages", json={"text": "prepaid kar do"}
+            )
+            r_conf3 = await client.post(
+                f"/api/eval/conversations/{c3}/messages", json={"text": "haan confirm"}
+            )
+            reply3 = r_conf3.json()["messages"][0]["text"]
+            assert "javascript:" not in reply3
+            assert "http://" not in reply3 and "https://" not in reply3
+    finally:
+        await tms_client.aclose()
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_red_first_internal_tick_caps_ndr_polling_to_max_pages_2() -> None:
+    engine, _, app, proxy, _, tms_client, _, _, _ = await _build_parity_harness()
+    # Seed 130 open NDRs (3 pages at per_page=50) -> /internal/tick MUST cap at 2 pages (100)
+    proxy.ndrs = [
+        _make_ndr(awb=f"DLVPAGE{i:03d}", ndr_id=f"NDRPAGE{i:03d}", phone=f"981200{i:04d}")
+        for i in range(130)
+    ]
+    for item in proxy.ndrs:
+        proxy.seed_shipment(item["awb"], address=item["address"])
+
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            rt = await client.post(
+                "/internal/tick", headers={"Authorization": "Bearer phase3-tick-secret"}
+            )
+            assert rt.status_code == 200
+            body = rt.json()
+            assert body["polled_ndrs"] == 100
+            assert body["ingested"] == 100
+    finally:
+        await tms_client.aclose()
+        await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_red_first_sandbox_create_ndr_honors_non_default_brand_locally() -> None:
+    engine, factory, app, _, _, tms_client, _, _, _ = await _build_parity_harness()
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            # Explicit non-default brand MUST override TMS's default "Wakefit" locally
+            r_custom = await client.post(
+                "/api/sandbox/create-ndr",
+                json={
+                    "reason_code": "COD_NOT_READY",
+                    "preferred_language": "en",
+                    "brand": "FabVibe",
+                    "customer_name": "Priya",
+                },
+            )
+            assert r_custom.status_code == 200
+            c_custom_id = uuid.UUID(r_custom.json()["conversation_id"])
+
+            # Default brand MUST preserve TMS's realistic brand ("Wakefit")
+            r_default = await client.post(
+                "/api/sandbox/create-ndr",
+                json={
+                    "reason_code": "COD_NOT_READY",
+                    "preferred_language": "en",
+                    "brand": "default",
+                    "customer_name": "Riya",
+                },
+            )
+            assert r_default.status_code == 200
+            c_default_id = uuid.UUID(r_default.json()["conversation_id"])
+
+            async with factory() as s:
+                c_custom = (
+                    await s.execute(select(Conversation).where(Conversation.id == c_custom_id))
+                ).scalar_one()
+                c_default = (
+                    await s.execute(select(Conversation).where(Conversation.id == c_default_id))
+                ).scalar_one()
+                assert c_custom.brand == "FabVibe"
+                assert c_default.brand == "Wakefit"
     finally:
         await tms_client.aclose()
         await engine.dispose()

@@ -17,6 +17,7 @@ from app.agent.orchestrator_turn import OrchestratorTurnMixin
 from app.agent.orchestrator_types import ReminderResult, StartResult, TurnResult, utc_now
 from app.agent.templates import (
     render_already_resolved_ack,
+    render_committed_success,
     render_no_promise_deflection,
     render_off_topic_redirect,
     render_tms_write_pending_or_escalated,
@@ -198,8 +199,10 @@ class Orchestrator(OrchestratorStartMixin, OrchestratorOpsMixin, OrchestratorTur
             ext=ext,
             pincode_info=pincode_info,
         )
-        conv, committed, write_failed, aborted = await self._commit_confirmed_actions(
-            session, conv=conv, decision=decision, api_key=api_key, now_utc=now_utc
+        conv, committed, write_failed, aborted, verified_payment_link = (
+            await self._commit_confirmed_actions(
+                session, conv=conv, decision=decision, api_key=api_key, now_utc=now_utc
+            )
         )
         if aborted:
             await session.commit()
@@ -222,7 +225,13 @@ class Orchestrator(OrchestratorStartMixin, OrchestratorOpsMixin, OrchestratorTur
             conv.landmark_reprompts = decision.landmark_reprompts
             if decision.outcome_action:
                 conv.outcome_action = decision.outcome_action
-            reply_text = decision.reply_text
+            reply_text = (
+                render_committed_success(
+                    active_lang, "payment-mode", payment_link=verified_payment_link
+                )
+                if verified_payment_link and "payment-mode" in committed
+                else decision.reply_text
+            )
 
         if violates_no_promise(reply_text):
             reply_text = render_no_promise_deflection(active_lang)

@@ -51,6 +51,8 @@ def normalize_database_url(raw_url: str) -> tuple[str, dict[str, Any]]:
         connect_args["ssl"] = "require"
     elif ssl_value in {"disable", "false", "0"}:
         connect_args["ssl"] = False
+    elif (parsed.hostname or "").lower().endswith(".neon.tech"):
+        connect_args["ssl"] = "require"
 
     clean_query = urlencode(filtered_pairs)
     normalized_url = urlunsplit(

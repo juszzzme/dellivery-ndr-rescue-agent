@@ -20,7 +20,7 @@ from app.api.security import (
     encrypt_eval_key,
     validate_security_startup,
 )
-from app.config import Settings
+from app.config import Settings, normalize_database_url
 from app.db import Base, BrandConfig, Conversation, build_async_engine
 from app.llm.router import LLMRouter
 from app.main import create_app
@@ -426,3 +426,22 @@ async def test_scrubbed_500_handler_and_fernet_prod_startup_guard() -> None:
     for secret in ("supersecret", "neon.tech", "tms_live_secret999", "9876543210", "Traceback"):
         assert secret not in resp.text
         assert all(secret not in line for line in captured)
+
+
+def test_red_first_neon_url_auto_enables_ssl_unless_disabled() -> None:
+    # 1. Neon URL missing ?sslmode=require MUST auto-default ssl="require" for asyncpg
+    norm, cargs = normalize_database_url(
+        "postgresql+asyncpg://user:pass@ep-demo-pooler.ap-southeast-1.aws.neon.tech/neondb"
+    )
+    assert norm.startswith("postgresql+asyncpg://")
+    assert cargs.get("ssl") == "require"
+
+    # 2. Explicit sslmode=disable MUST still be honored
+    _, cargs_disabled = normalize_database_url(
+        "postgresql://user:pass@ep-demo.aws.neon.tech/neondb?sslmode=disable"
+    )
+    assert cargs_disabled.get("ssl") is False
+
+    # 3. Localhost Postgres without sslmode stays unaffected
+    _, cargs_local = normalize_database_url("postgresql://user:pass@localhost:5432/devdb")
+    assert "ssl" not in cargs_local
