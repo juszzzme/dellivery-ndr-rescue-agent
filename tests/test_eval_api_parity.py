@@ -823,12 +823,19 @@ async def test_brands_metrics_isolation_incremental_since_id_and_internal_tick()
                 "/internal/tick", headers={"Authorization": "Bearer phase3-tick-secret"}
             )
             assert rt.status_code == 200
-            assert rt.json() == {
-                "polled_ndrs": 1,
-                "ingested": 1,
-                "reminders_processed": 1,
-                "outbox_retried": 1,
-                "eval_keys_purged": 1,
+            tick_body = rt.json()
+            assert tick_body["polled_ndrs"] == 1
+            assert tick_body["ingested"] == 1
+            assert tick_body["reminders_processed"] == 1
+            assert tick_body["outbox_retried"] == 1
+            assert tick_body["eval_keys_purged"] == 1
+            assert tick_body["timed_out"] is False
+            assert tick_body["elapsed_ms"] >= 0
+            assert set(tick_body["job_timings_ms"].keys()) == {
+                "purge_eval_keys",
+                "reminders",
+                "outbox_retry",
+                "poll_ndrs",
             }
 
             # 5. /api/sync-now is idempotent on already-ingested NDR

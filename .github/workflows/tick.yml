@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Call Render /internal/tick (Bearer-protected, max 25s)
+      - name: Call Render /internal/tick (Bearer-protected, 60s max + 1 retry)
         env:
           BACKEND_URL: ${{ secrets.BACKEND_URL }}
           INTERNAL_TICK_SECRET: ${{ secrets.INTERNAL_TICK_SECRET }}
@@ -27,9 +27,20 @@ jobs:
           # Wake Render Free if cold-sleeping (DB-free /healthz, up to 60s)
           curl --fail --silent --show-error --max-time 60 \
             "${BACKEND_URL%/}/healthz" > /dev/null
-          # Run authenticated tick (max_pages=2)
-          curl --fail-with-body --silent --show-error --max-time 45 \
-            -X POST "${BACKEND_URL%/}/internal/tick" \
-            -H "Authorization: Bearer ${INTERNAL_TICK_SECRET}" \
-            -H "Content-Type: application/json"
-          echo ""
+          # Run authenticated tick (25s server-side budget, 60s HTTP timeout, 1 retry on transient error)
+          for attempt in 1 2; do
+            if curl --fail-with-body --silent --show-error --max-time 60 \
+              -X POST "${BACKEND_URL%/}/internal/tick" \
+              -H "Authorization: Bearer ${INTERNAL_TICK_SECRET}" \
+              -H "Content-Type: application/json"; then
+              echo ""
+              exit 0
+            fi
+            rc=$?
+            if [ "$attempt" -eq 1 ]; then
+              echo "Tick attempt 1 failed (exit $rc); retrying in 5s..." >&2
+              sleep 5
+            else
+              exit "$rc"
+            fi
+          done

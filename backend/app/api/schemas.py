@@ -232,3 +232,6 @@ class TickSummaryOut(BaseModel):
     reminders_processed: int
     outbox_retried: int
     eval_keys_purged: int
+    elapsed_ms: int = 0
+    timed_out: bool = False
+    job_timings_ms: dict[str, int] = Field(default_factory=dict)
