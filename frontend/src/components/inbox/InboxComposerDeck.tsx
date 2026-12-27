@@ -44,6 +44,7 @@ export function InboxComposerDeck({
   const [timingOut, setTimingOut] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [mobileCollapsed, setMobileCollapsed] = useState(false);
 
   const captchaEnabled = Boolean(health?.captcha_enabled);
   const handleCaptchaError = useCallback((msg: string) => setError(msg), []);
@@ -121,21 +122,27 @@ export function InboxComposerDeck({
   return (
     <div
       className={cn(
-        "shrink-0 bg-[#09090c] px-4 pt-2 pb-4 sm:px-6",
+        "shrink-0 border-t border-[var(--border-hairline)] bg-[#09090c] px-3 pt-1.5 pb-2.5 sm:border-t-0 sm:px-6 sm:pt-2 sm:pb-4",
         isEval && "pointer-events-none opacity-60",
       )}
     >
-      <div className="mx-auto max-w-[820px] space-y-2.5">
+      <div className="mx-auto max-w-[820px] space-y-2 sm:space-y-2.5">
         <ComposerModeBar
           mode={mode}
           persona={persona}
           feedback={feedback}
           isEval={isEval}
           timingOut={timingOut}
-          onModeChange={setMode}
+          mobileCollapsed={mobileCollapsed}
+          onToggleMobileCollapse={() => setMobileCollapsed((v) => !v)}
+          onModeChange={(next) => {
+            setMode(next);
+            setMobileCollapsed(false);
+          }}
           onSimulateTimeout={() => void handleTimeout()}
         />
 
+        <div className={cn(mobileCollapsed && "hidden sm:block")}>
         {mode === "simulator" ? (
           <div className="space-y-2">
             <div className="flex flex-nowrap gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] sm:flex-wrap sm:overflow-visible sm:pb-0 [&::-webkit-scrollbar]:hidden">
@@ -243,6 +250,7 @@ export function InboxComposerDeck({
             />
           </div>
         )}
+        </div>
 
         {error && (
           <p role="alert" className="text-[12px] text-[var(--status-red)]">

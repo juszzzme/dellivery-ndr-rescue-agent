@@ -38,8 +38,7 @@ function AppShellInner() {
         >
           <AlertCircle className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="truncate">
-            Backend unreachable ({backendError}). Ensure FastAPI is running or check{" "}
-            <code className="font-tech">VITE_API_BASE_URL</code>.
+            Connection interrupted ({backendError}). Retrying automatically…
           </span>
         </div>
       )}

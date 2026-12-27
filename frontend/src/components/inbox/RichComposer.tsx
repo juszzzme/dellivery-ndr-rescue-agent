@@ -69,12 +69,12 @@ export function RichComposer({
         />
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-3 py-2">
-        <div className="flex min-w-0 items-center gap-2 text-[11.5px] text-[var(--ink-low)]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] px-3 py-1.5 sm:py-2">
+        <div className="hidden min-w-0 items-center gap-2 text-[11.5px] text-[var(--ink-low)] sm:flex">
           {footerLeft ?? <span>Enter to send · Shift+Enter for newline</span>}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2.5">
+        <div className="ml-auto flex shrink-0 items-center gap-2.5">
           <span className="font-tech hidden text-[11px] text-[var(--ink-low)] sm:inline">
             {value.length}/{maxLength}
           </span>

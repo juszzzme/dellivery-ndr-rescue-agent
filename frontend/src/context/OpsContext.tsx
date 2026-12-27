@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
@@ -43,6 +44,12 @@ export function OpsProvider({
   const [includeEval, setIncludeEval] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [lastSync, setLastSync] = useState<SyncNowResponse | null>(null);
+  const consecutiveErrorsRef = useRef(0);
+
+  const isAbortLike = (err: unknown, signal?: AbortSignal) =>
+    Boolean(signal?.aborted) ||
+    (err instanceof DOMException && err.name === "AbortError") ||
+    (err instanceof Error && err.name === "AbortError");
 
   // DB-free /healthz boot check with >1.5s Render Free cold-start notice
   useEffect(() => {
@@ -53,16 +60,18 @@ export function OpsProvider({
     api
       .healthz(controller.signal)
       .then((res) => {
+        consecutiveErrorsRef.current = 0;
         setHealth(res);
         setBackendError(null);
       })
       .catch((err: unknown) => {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setBackendError(
-          err instanceof Error
-            ? err.message
-            : "Backend unavailable. Start FastAPI on port 8000 or check VITE_API_BASE_URL.",
-        );
+        if (isAbortLike(err, controller.signal)) return;
+        consecutiveErrorsRef.current += 1;
+        if (consecutiveErrorsRef.current >= 2) {
+          setBackendError(
+            err instanceof Error ? err.message : "Backend temporarily unreachable.",
+          );
+        }
       })
       .finally(() => {
         window.clearTimeout(slowTimer);
@@ -79,15 +88,17 @@ export function OpsProvider({
     async (signal: AbortSignal) => {
       try {
         const data = await api.getMetrics(includeEval, signal);
+        consecutiveErrorsRef.current = 0;
         setMetrics(data);
         setBackendError(null);
       } catch (err: unknown) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        setBackendError(
-          err instanceof Error
-            ? err.message
-            : "Could not reach /api/metrics. Check backend connection.",
-        );
+        if (isAbortLike(err, signal)) return;
+        consecutiveErrorsRef.current += 1;
+        if (consecutiveErrorsRef.current >= 2) {
+          setBackendError(
+            err instanceof Error ? err.message : "Unable to reach backend API.",
+          );
+        }
       } finally {
         setMetricsLoading(false);
       }

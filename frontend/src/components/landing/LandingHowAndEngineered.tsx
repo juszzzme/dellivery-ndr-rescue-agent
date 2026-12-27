@@ -34,11 +34,11 @@ export function LandingHowAndEngineered() {
   return (
     <>
       {/* 3-Step Panel */}
-      <section id="how" className="scroll-mt-24 px-2 py-20 sm:px-8 sm:py-28">
-        <div className="mx-auto max-w-[1100px] rounded-[24px] bg-cream px-3 py-14 sm:rounded-[28px] sm:px-10 sm:py-20">
+      <section id="how" className="scroll-mt-24 px-3 py-16 sm:px-8 sm:py-28">
+        <div className="mx-auto max-w-[1100px] overflow-hidden rounded-[24px] bg-cream px-4 py-12 sm:rounded-[28px] sm:px-10 sm:py-20">
           <Reveal>
-            <header className="mx-auto max-w-[44rem] px-2 text-center">
-              <h2 className="text-balance font-serif text-[clamp(2.15rem,1.2rem+3.4vw,3.65rem)] italic leading-[1.12] tracking-tight text-ink">
+            <header className="mx-auto max-w-[44rem] px-1 text-center sm:px-2">
+              <h2 className="text-balance font-serif text-[clamp(1.85rem,1.1rem+3.4vw,3.65rem)] italic leading-[1.12] tracking-tight text-ink">
                 From failed attempt to rescued delivery in three steps
               </h2>
               <p className="text-pretty mx-auto mt-4 max-w-[34rem] text-[1.03rem] leading-[1.6] text-ink-mid">
@@ -47,11 +47,11 @@ export function LandingHowAndEngineered() {
             </header>
           </Reveal>
 
-          <ol className="mt-14 grid gap-5 lg:grid-cols-3">
+          <ol className="mt-12 grid min-w-0 gap-5 lg:grid-cols-3">
             {HOW_STEPS.map((step, index) => (
-              <li key={step.chip}>
-                <Reveal delayMs={index * 90} className="h-full">
-                  <Ring className="h-full" innerClassName="flex flex-col p-4 sm:p-5">
+              <li key={step.chip} className="min-w-0">
+                <Reveal delayMs={index * 90} className="h-full min-w-0">
+                  <Ring className="h-full min-w-0" innerClassName="flex min-w-0 flex-col p-4 sm:p-5">
                     <div className="h-36 overflow-hidden rounded-xl">
                       <LandingVisual kind={step.visual} />
                     </div>
