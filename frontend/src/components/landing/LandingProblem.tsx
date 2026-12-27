@@ -6,8 +6,8 @@ const PROBLEMS = [
     text: "Buyers miss one call or lack cash at the doorstep. Without fast, localized follow-up, healthy orders quietly return to origin at ₹180+ reverse freight.",
   },
   {
-    title: "Indian addresses break rigid forms",
-    text: "PG rooms, hostel gates, shop landmarks, and partial pincodes fail strict validators—sending couriers back to the same dead end twice.",
+    title: "Couriers guess when addresses fall short",
+    text: "Without a quick way to verify landmarks and 6-digit pincodes in chat, every second attempt becomes a costly guess.",
   },
   {
     title: "Manual desks drown & double-write",

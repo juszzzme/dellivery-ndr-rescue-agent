@@ -117,28 +117,47 @@ export function Pill({ children, className }: { children: ReactNode; className?:
   );
 }
 
-/** Centered Playfair Display heading with brushed silver-white sheen. */
+/** Editorial section heading with refined borderless eyebrow and left or center alignment. */
 export function SectionHead({
   pill,
   before,
   accent,
   description,
+  align = "center",
   className,
 }: {
   pill?: string;
   before: string;
   accent?: string;
   description: string;
+  align?: "left" | "center";
   className?: string;
 }) {
+  const isLeft = align === "left";
   return (
-    <header className={cn("mx-auto flex max-w-[44rem] flex-col items-center text-center", className)}>
-      {pill && <Pill className="mb-5">{pill}</Pill>}
-      <h2 className="silver-headline text-balance font-serif text-[clamp(2.15rem,1.25rem+3.4vw,3.65rem)] leading-[1.08] tracking-tight">
+    <header
+      className={cn(
+        "flex max-w-[44rem] flex-col",
+        isLeft ? "items-start text-left" : "mx-auto items-center text-center",
+        className,
+      )}
+    >
+      {pill && (
+        <p className="mb-3.5 inline-flex items-center gap-2.5 text-[12px] font-medium uppercase tracking-[0.14em] text-[#9ea3b0]">
+          <span aria-hidden="true" className="h-px w-5 bg-white/35" />
+          <span>{pill}</span>
+        </p>
+      )}
+      <h2 className="silver-headline text-balance pb-1.5 font-serif text-[clamp(2.15rem,1.25rem+3.4vw,3.55rem)] leading-[1.16] tracking-tight">
         <span>{before}</span>
         {accent && <em className="italic"> {accent}</em>}
       </h2>
-      <p className="text-pretty mt-4 max-w-[34rem] text-[1.03rem] leading-[1.6] text-ink-mid">
+      <p
+        className={cn(
+          "text-pretty mt-4 max-w-[36rem] text-[1.03rem] leading-[1.6] text-ink-mid",
+          !isLeft && "mx-auto",
+        )}
+      >
         {description}
       </p>
     </header>

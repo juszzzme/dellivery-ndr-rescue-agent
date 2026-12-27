@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import re
 
-# Strip benign transport landmarks so "near bus stop, 560038" never false-triggers STOP opt-out!
+# Strip benign transport landmarks & non-opt-out frustration idioms so
+# "near bus stop, 560038" or "stop wasting my time" never false-triggers STOP opt-out!
 _HARMLESS_STOP_LANDMARK_RE = re.compile(
-    r"\b(?:bus|auto|metro|train|rickshaw|cab|taxi|tram)\s+stop\b",
+    r"\b(?:(?:bus|auto|metro|train|rickshaw|cab|taxi|tram)\s+stop|"
+    r"stop\s+(?:wasting\s+(?:my|our)\s+time|lying|making\s+excuses|delaying))\b",
     re.IGNORECASE,
 )
 
@@ -30,10 +32,10 @@ _ABUSE_RE = re.compile(
     r"\b(?:fuck|fucking|fucker|shit|bullshit|bastard|bitch|asshole|dickhead|motherfucker|"
     r"idiot|idiots|moron|scam|scammers|fraud|thief|thieves|bloody\s+hell|go\s+to\s+hell|"
     r"bc|mc|bhenchod|madarchod|chutiya|chutiye|harami|kamina|kamine|bakwas|gadha|ullu|bewakoof|"
-    r"saala|saale|ghatiya|chor|lutere|nikamme|"
+    r"saala|saale|ghatiya|chor|lutere|nikamme|pagal|bekaar|bekar|dimaag\s+mat\s+khao|"
     r"loosu|poda|podi|thevidiya|oombu|naaye|muttaal)\b"
-    r"|चूतिया|बहनचोद|मादरचोद|हरामी|कमीना|कमीने|बकवास|चोर|घटिया|गधा"
-    r"|முட்டாள்|நாயே|போடா|போடி|லூசு"
+    r"|चूतिया|बहनचोद|मादरचोद|हरामी|कमीना|कमीने|बकवास|चोर|घटिया|गधा|बेकार|पागल"
+    r"|முட்டாள்|நாயே|போடா|போடி|லூசு|பயனற்றவர்கள்"
     r")",
     re.IGNORECASE,
 )

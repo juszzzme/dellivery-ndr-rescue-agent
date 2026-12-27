@@ -147,29 +147,29 @@ export function NotificationBell({ count = 0, max = 99, variant = "count", size 
           // A nudge under the mouse, so it plainly hangs loose.
           if (event.pointerType === "mouse" && !reduced && Math.abs(springs.current?.swing.getVelocity() ?? 0) < 40) hit(46);
         }}
-        className={`relative grid cursor-pointer place-items-center rounded-full bg-[linear-gradient(to_bottom,var(--background),color-mix(in_oklab,var(--foreground)_4%,var(--background)))] text-foreground ${MATERIAL_LIFT} ${INTERACTION_PRESS} ${INTERACTION_FOCUS} ${className}`}
+        className={`relative grid cursor-pointer place-items-center rounded-full border border-white/15 bg-[#15161c] text-[#f4f5f8] shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] transition-colors hover:border-white/30 hover:bg-[#1e2029] ${MATERIAL_LIFT} ${INTERACTION_PRESS} ${INTERACTION_FOCUS} ${className}`}
         style={{ width: size, height: size, ...style }}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" className="overflow-visible [contain:layout]" style={{ width: size * 0.58, height: size * 0.58 }}>
           <defs>
-            {/* Polished metal: a band of light down the left of the dome, falling away to the right. */}
+            {/* Polished brushed-silver shine along the left dome for clear legibility on pitch-black */}
             <linearGradient id={shineId} x1="0" x2="1" y1="0" y2="0.18">
-              <stop offset="0.08" stopColor="var(--background)" stopOpacity="0.06" />
-              <stop offset="0.3" stopColor="var(--background)" stopOpacity="0.5" />
-              <stop offset="0.5" stopColor="var(--background)" stopOpacity="0.12" />
-              <stop offset="1" stopColor="var(--background)" stopOpacity="0" />
+              <stop offset="0.08" stopColor="#ffffff" stopOpacity="0.1" />
+              <stop offset="0.3" stopColor="#ffffff" stopOpacity="0.48" />
+              <stop offset="0.52" stopColor="#ffffff" stopOpacity="0.14" />
+              <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
             </linearGradient>
           </defs>
           <g ref={bodyRef}>
             {/* Behind the body, so only the part below the rim shows. */}
             <g ref={clapperRef}>
-              <path d="M12 16.5v3.1" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-              <circle cx="12" cy="20.6" r="1.95" fill="var(--primary)" />
+              <path d="M12 16.5v3.1" stroke="#e4e6ec" strokeWidth="1.25" strokeLinecap="round" />
+              <circle cx="12" cy="20.6" r="2.05" fill="#d4d7de" />
             </g>
             <path fill="currentColor" d={BELL} />
             <path fill={`url(#${shineId})`} d={BELL} />
-            {/* The rim: a bright lip along the flare, so the mouth of the bell reads as a separate edge. */}
-            <path d="M5.2 16.3c1.6.5 3.9.8 6.8.8s5.2-.3 6.8-.8" fill="none" stroke="var(--background)" strokeOpacity="0.34" strokeWidth="0.7" strokeLinecap="round" />
+            {/* Crisp silver lip along the flare */}
+            <path d="M5.2 16.3c1.6.5 3.9.8 6.8.8s5.2-.3 6.8-.8" fill="none" stroke="#09090c" strokeOpacity="0.45" strokeWidth="0.8" strokeLinecap="round" />
           </g>
         </svg>
       </button>
@@ -177,15 +177,15 @@ export function NotificationBell({ count = 0, max = 99, variant = "count", size 
       <span
         ref={badgeRef}
         aria-hidden="true"
-        className="pointer-events-none absolute grid origin-center place-items-center rounded-full bg-primary font-semibold leading-none text-primary-foreground will-change-transform"
+        className="pointer-events-none absolute grid origin-center place-items-center rounded-full bg-[var(--status-amber)] font-bold leading-none text-black will-change-transform"
         style={{
           right: dot ? size * 0.15 : size * 0.02,
           top: dot ? size * 0.13 : size * -0.04,
           height: badgeSize,
           minWidth: badgeSize,
           padding: dot ? 0 : `0 ${size * 0.08}px`,
-          fontSize: size * 0.235,
-          boxShadow: "0 0 0 2px var(--background)",
+          fontSize: size * 0.25,
+          boxShadow: "0 0 0 2px #060608",
           transform: "scale(0)",
         }}
       >

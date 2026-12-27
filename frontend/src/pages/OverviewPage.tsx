@@ -4,6 +4,7 @@ import { ArrowRight, Clock, Inbox } from "lucide-react";
 import { api, formatElapsedSince } from "@/api/client";
 import type { ConversationSummaryOut } from "@/api/types";
 import { CopyButton } from "@/components/copy-button";
+import { OpsAvatar } from "@/components/inbox/OpsAvatar";
 import { KpiCards } from "@/components/overview/KpiCards";
 import { RescueBreakdown } from "@/components/overview/RescueBreakdown";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -106,13 +107,16 @@ export function OverviewPage() {
                   className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-[var(--bg-hover)]"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <div className="grid size-9 shrink-0 place-items-center rounded-full border border-[var(--border-hairline)] bg-[var(--paper-wash)] text-[13px] font-semibold text-[var(--ink-primary)]">
-                      {conv.customer_first_name.slice(0, 1).toUpperCase()}
-                    </div>
+                    <OpsAvatar
+                      role="customer"
+                      seed={`${conv.awb}-${conv.id}`}
+                      alt={conv.customer_first_name}
+                      size="lg"
+                    />
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <Link
-                          to={`/inbox?awb=${encodeURIComponent(conv.awb)}`}
+                          to={`/inbox?select=${encodeURIComponent(conv.awb)}`}
                           className="truncate text-[14px] font-medium text-[var(--ink-primary)] hover:underline"
                         >
                           {conv.customer_first_name}
@@ -153,7 +157,7 @@ export function OverviewPage() {
                       {conv.status.replace(/_/g, " ")}
                     </span>
                     <Link
-                      to={`/inbox?awb=${encodeURIComponent(conv.awb)}`}
+                      to={`/inbox?select=${encodeURIComponent(conv.awb)}`}
                       className="inline-flex h-8 items-center rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[13px] font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
                     >
                       Open

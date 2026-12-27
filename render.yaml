@@ -1,0 +1,62 @@
+services:
+  - type: web
+    name: dellivery-ndr-api
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install --upgrade pip && pip install .
+    startCommand: alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /healthz
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.8"
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: DEFAULT_TIMEZONE
+        value: Asia/Kolkata
+      - key: TMS_BASE_URL
+        value: https://d2fx6o52qv8n2b.cloudfront.net
+      - key: PRIMARY_LLM
+        value: sarvam
+      - key: FALLBACK_LLM
+        value: gemini
+      - key: SARVAM_BASE_URL
+        value: https://api.sarvam.ai/v1
+      - key: SARVAM_MODEL
+        value: sarvam-105b-conversations
+      - key: GEMINI_MODEL
+        value: gemini-3.1-flash-lite
+      - key: ENABLE_EVAL_ENDPOINTS
+        value: "true"
+      - key: ENABLE_SIMULATOR
+        value: "true"
+      - key: CAPTCHA_ENABLED
+        value: "false"
+      - key: SIM_DAILY_BUDGET_INR
+        value: "3.0"
+      - key: EVAL_DAILY_BUDGET_INR
+        value: "25.0"
+      - key: DATABASE_URL
+        sync: false
+      - key: TMS_API_KEY
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: APP_SECRET_KEY
+        sync: false
+      - key: INTERNAL_TICK_SECRET
+        sync: false
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: TURNSTILE_SITE_KEY
+        sync: false
+      - key: TURNSTILE_SECRET_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: ALERT_EMAIL_TO
+        sync: false

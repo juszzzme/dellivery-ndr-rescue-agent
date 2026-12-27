@@ -87,6 +87,9 @@ def test_multilingual_detection_and_prepaid_turn0_guard() -> None:
     assert detect_language("कल शाम को भेज दो") == "hi"
     assert detect_language("411021", fallback_lang="hi") == "hi"
     assert detect_language("kal shaam bhej do") == "hinglish"
+    assert detect_language("STOP", fallback_lang="ta") == "ta"
+    assert detect_language("STOP", fallback_lang="hi") == "hi"
+    assert detect_language("STOP", fallback_lang="en") == "en"
 
     prepaid_turn0 = render_turn0(
         lang="en",

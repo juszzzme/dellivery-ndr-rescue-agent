@@ -28,7 +28,7 @@ _TANGLISH_MARKERS_RE = re.compile(
 )
 
 _SHORT_CARRYOVER_RE = re.compile(
-    r"^(?:ok|okay|k|kk|yes|yep|yeah|no|nope|thanks|thank\s+you|thx|fine|sure|confirm|confirmed|[\d\s\-+,./]+)$",
+    r"^(?:ok|okay|k|kk|yes|yep|yeah|no|nope|stop|unsubscribe|thanks|thank\s+you|thx|fine|sure|confirm|confirmed|[\d\s\-+,./]+)$",
     re.IGNORECASE,
 )
 

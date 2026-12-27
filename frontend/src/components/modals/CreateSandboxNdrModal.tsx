@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2 } from "lucide-react";
+import { Loader2, PackagePlus } from "lucide-react";
 import { api, ApiError } from "@/api/client";
 import type { BrandConfigOut, SupportedLanguage } from "@/api/types";
 import {
@@ -32,6 +32,9 @@ const LANGUAGE_OPTIONS: Array<{ value: SupportedLanguage; label: string }> = [
   { value: "hi", label: "Hindi (हिन्दी)" },
   { value: "ta", label: "Tamil (தமிழ்)" },
 ];
+
+const FIELD_CLASS =
+  "h-9 w-full rounded-lg border border-white/12 bg-[#101015] px-3 text-[13.5px] text-[var(--ink-primary)] placeholder:text-[var(--ink-low)] transition-colors hover:border-white/20 focus-visible:border-white/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/25";
 
 export function CreateSandboxNdrModal({ open, onOpenChange }: CreateSandboxNdrModalProps) {
   const navigate = useNavigate();
@@ -67,7 +70,8 @@ export function CreateSandboxNdrModal({ open, onOpenChange }: CreateSandboxNdrMo
       });
       refreshMetrics();
       onOpenChange(false);
-      navigate(`/inbox?awb=${encodeURIComponent(created.awb)}`);
+      // Use ?select=<awb> so the new thread opens WITHOUT hiding earlier sandbox threads
+      navigate(`/inbox?select=${encodeURIComponent(created.awb)}`);
     } catch (err: unknown) {
       setError(
         err instanceof ApiError
@@ -81,24 +85,42 @@ export function CreateSandboxNdrModal({ open, onOpenChange }: CreateSandboxNdrMo
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="overscroll-contain sm:max-w-md">
-        <DialogHeader>
-          <DialogTitle>Create Sandbox NDR</DialogTitle>
-          <DialogDescription>
-            Seeds a fresh NDR in Mock TMS sandbox and triggers Turn-0 outreach immediately.
-          </DialogDescription>
+      <DialogContent className="silver-rim overscroll-contain overflow-hidden rounded-2xl border border-white/15 bg-[#09090d] p-0 text-[var(--ink-primary)] shadow-[0_24px_70px_rgba(0,0,0,0.85)] sm:max-w-md">
+        {/* Specular brushed-silver top hairline */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-10 top-0 h-px bg-gradient-to-r from-transparent via-white/35 to-transparent"
+        />
+
+        <DialogHeader className="border-b border-[var(--border-hairline)] bg-[#0c0c11] px-5 pt-5 pb-4 text-left">
+          <div className="flex items-center gap-3">
+            <span className="silver-rim grid size-9 shrink-0 place-items-center rounded-xl border border-white/14 bg-[#14151c] text-[#e4e6ec]">
+              <PackagePlus className="size-4" aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <DialogTitle className="text-[16px] font-semibold tracking-tight text-white">
+                Create Sandbox NDR
+              </DialogTitle>
+              <DialogDescription className="mt-0.5 text-[12.5px] text-[var(--ink-muted)]">
+                Seeds a fresh failed delivery in Mock TMS and starts Turn-0 outreach.
+              </DialogDescription>
+            </div>
+          </div>
         </DialogHeader>
 
-        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
+        <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4 px-5 py-5">
           <div className="space-y-1.5">
-            <label htmlFor="sbx-reason" className="text-xs font-medium text-[var(--ink-secondary)]">
+            <label
+              htmlFor="sbx-reason"
+              className="block text-[12px] font-medium text-[var(--ink-secondary)]"
+            >
               NDR Reason Code
             </label>
             <select
               id="sbx-reason"
               value={reasonCode}
               onChange={(e) => setReasonCode(e.target.value)}
-              className="h-9 w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className={FIELD_CLASS}
             >
               {REASON_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -108,16 +130,19 @@ export function CreateSandboxNdrModal({ open, onOpenChange }: CreateSandboxNdrMo
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <label htmlFor="sbx-lang" className="text-xs font-medium text-[var(--ink-secondary)]">
+              <label
+                htmlFor="sbx-lang"
+                className="block text-[12px] font-medium text-[var(--ink-secondary)]"
+              >
                 Preferred Language
               </label>
               <select
                 id="sbx-lang"
                 value={language}
                 onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
-                className="h-9 w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={FIELD_CLASS}
               >
                 {LANGUAGE_OPTIONS.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -128,14 +153,17 @@ export function CreateSandboxNdrModal({ open, onOpenChange }: CreateSandboxNdrMo
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="sbx-brand" className="text-xs font-medium text-[var(--ink-secondary)]">
-                Brand policy
+              <label
+                htmlFor="sbx-brand"
+                className="block text-[12px] font-medium text-[var(--ink-secondary)]"
+              >
+                Brand Policy
               </label>
               <select
                 id="sbx-brand"
                 value={brand}
                 onChange={(e) => setBrand(e.target.value)}
-                className="h-9 w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className={FIELD_CLASS}
               >
                 <option value="default">TMS Default (Auto)</option>
                 {brands
@@ -150,7 +178,10 @@ export function CreateSandboxNdrModal({ open, onOpenChange }: CreateSandboxNdrMo
           </div>
 
           <div className="space-y-1.5">
-            <label htmlFor="sbx-name" className="text-xs font-medium text-[var(--ink-secondary)]">
+            <label
+              htmlFor="sbx-name"
+              className="block text-[12px] font-medium text-[var(--ink-secondary)]"
+            >
               Customer Name
             </label>
             <input
@@ -160,28 +191,31 @@ export function CreateSandboxNdrModal({ open, onOpenChange }: CreateSandboxNdrMo
               value={customerName}
               onChange={(e) => setCustomerName(e.target.value)}
               placeholder="e.g. Priya Menon…"
-              className="h-9 w-full rounded-md border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-sm text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              className={FIELD_CLASS}
             />
           </div>
 
           {error && (
-            <p role="alert" className="rounded-md bg-[var(--status-red-bg)] px-3 py-2 text-xs text-[var(--status-red)]">
+            <p
+              role="alert"
+              className="rounded-lg border border-[var(--status-red)]/30 bg-[var(--status-red-bg)] px-3 py-2 text-[12.5px] text-[var(--status-red)]"
+            >
               {error}
             </p>
           )}
 
-          <DialogFooter>
+          <DialogFooter className="gap-2 border-t border-[var(--border-hairline)] pt-4">
             <button
               type="button"
               onClick={() => onOpenChange(false)}
-              className="inline-flex h-9 cursor-pointer items-center justify-center rounded-md border border-[var(--border-hairline)] px-4 text-xs font-medium text-[var(--ink-secondary)] hover:bg-[var(--bg-hover)]"
+              className="inline-flex h-9 cursor-pointer items-center justify-center rounded-lg border border-white/12 bg-white/[0.03] px-4 text-[13px] font-medium text-[var(--ink-secondary)] transition-colors hover:border-white/22 hover:bg-white/[0.07] hover:text-white"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-md bg-primary px-4 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-60"
+              className="btn-silver inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-4 text-[13px] font-medium disabled:opacity-60"
             >
               {submitting && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}
               <span>{submitting ? "Creating…" : "Create Sandbox NDR"}</span>

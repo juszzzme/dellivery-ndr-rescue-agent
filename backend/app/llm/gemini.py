@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import time
 from typing import Any
 
@@ -82,19 +83,40 @@ class GeminiProvider(LLMProvider):
         }
 
         start_ns = time.perf_counter_ns()
-        try:
-            if self._external_client is not None:
-                response = await self._external_client.post(
-                    url, headers=headers, json=payload, timeout=self._timeout
-                )
-            else:
-                async with httpx.AsyncClient(timeout=self._timeout) as client:
-                    response = await client.post(url, headers=headers, json=payload)
-        except httpx.TimeoutException as exc:
-            raise LLMProviderError(f"Gemini request timed out after {self._timeout}s") from exc
-        except httpx.HTTPError as exc:
-            raise LLMProviderError(f"Gemini network error: {scrub_text_pii(str(exc))}") from exc
+        response: httpx.Response | None = None
+        for attempt in range(3):
+            try:
+                if self._external_client is not None:
+                    response = await self._external_client.post(
+                        url, headers=headers, json=payload, timeout=self._timeout
+                    )
+                else:
+                    async with httpx.AsyncClient(timeout=self._timeout) as client:
+                        response = await client.post(url, headers=headers, json=payload)
+            except httpx.TimeoutException as exc:
+                if attempt < 2:
+                    await asyncio.sleep(0.7 * (attempt + 1))
+                    continue
+                raise LLMProviderError(f"Gemini request timed out after {self._timeout}s") from exc
+            except httpx.HTTPError as exc:
+                raise LLMProviderError(f"Gemini network error: {scrub_text_pii(str(exc))}") from exc
 
+            if (
+                response.status_code in (429, 502, 503, 504)
+                and not is_credit_exhausted_response(response.status_code, response.text)
+                and attempt < 2
+            ):
+                ra = response.headers.get("Retry-After")
+                delay = (
+                    min(float(ra), 5.0)
+                    if ra and ra.replace(".", "", 1).isdigit()
+                    else 0.8 * (attempt + 1)
+                )
+                await asyncio.sleep(delay)
+                continue
+            break
+
+        assert response is not None
         latency_ms = max(1, (time.perf_counter_ns() - start_ns) // 1_000_000)
 
         if response.status_code >= 400:

@@ -1,157 +1,54 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { useSearchParams } from "react-router-dom";
-import { api } from "@/api/client";
-import type {
-  BrandConfigOut,
-  ConversationQueryParams,
-  ConversationSummaryOut,
-} from "@/api/types";
+import { useCallback, useEffect, useState } from "react";
+import type { ConversationSummaryOut } from "@/api/types";
 import { ChatPane } from "@/components/inbox/ChatPane";
+import { InboxTreeSidebar } from "@/components/inbox/InboxTreeSidebar";
 import { InspectorPane } from "@/components/inbox/InspectorPane";
 import { QueuePane } from "@/components/inbox/QueuePane";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { useOps } from "@/context/OpsContext";
+import { useInboxQueueState } from "@/hooks/useInboxQueueState";
 import { useInboxThread } from "@/hooks/useInboxThread";
-import { useSmartPoll } from "@/hooks/useSmartPoll";
 
 type MobilePane = "queue" | "chat" | "details";
 
 export function InboxPage() {
   const { includeEval, refreshMetrics } = useOps();
-  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Calm 3-Panel Desktop Layout (Queue | Chat | Details), plus Sheet drawer on narrow windows
-  const [inspectorOpenDesktop, setInspectorOpenDesktop] = useState(true);
+  const [treeOpenDesktop, setTreeOpenDesktop] = useState(true);
+  const [treeSheetOpen, setTreeSheetOpen] = useState(false);
+  const [inspectorOpenDesktop, setInspectorOpenDesktop] = useState(false);
   const [inspectorSheetOpen, setInspectorSheetOpen] = useState(false);
+  const [isXlViewport, setIsXlViewport] = useState(() =>
+    typeof window !== "undefined" ? window.innerWidth >= 1280 : true,
+  );
   const [mobilePane, setMobilePane] = useState<MobilePane>("chat");
 
-  const [brands, setBrands] = useState<BrandConfigOut[]>([]);
-  const [queueItems, setQueueItems] = useState<ConversationSummaryOut[]>([]);
-  const [queueTotal, setQueueTotal] = useState(0);
-  const [queueLoading, setQueueLoading] = useState(true);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [awbInput, setAwbInput] = useState(() => searchParams.get("awb") ?? "");
-
   useEffect(() => {
-    setAwbInput(searchParams.get("awb") ?? "");
-  }, [searchParams]);
-
-  useEffect(() => {
-    const current = searchParams.get("awb") ?? "";
-    if (awbInput === current) return;
-    const timer = window.setTimeout(() => {
-      const next = new URLSearchParams(searchParams);
-      if (awbInput.trim()) next.set("awb", awbInput.trim());
-      else next.delete("awb");
-      setSearchParams(next, { replace: true });
-    }, 250);
-    return () => window.clearTimeout(timer);
-  }, [awbInput, searchParams, setSearchParams]);
-
-  const filters = useMemo<ConversationQueryParams>(
-    () => ({
-      status: searchParams.get("status") ?? undefined,
-      owner: searchParams.get("owner") ?? undefined,
-      brand: searchParams.get("brand") ?? undefined,
-      language: searchParams.get("language") ?? undefined,
-      reason_code: searchParams.get("reason_code") ?? undefined,
-      awb: searchParams.get("awb") ?? undefined,
-      include_eval: includeEval,
-      limit: 50,
-    }),
-    [searchParams, includeEval],
-  );
-
-  useEffect(() => {
-    const controller = new AbortController();
-    api
-      .listBrands(controller.signal)
-      .then((list) => setBrands(list))
-      .catch(() => setBrands([]));
-    return () => controller.abort();
+    const mq = window.matchMedia("(min-width: 1280px)");
+    const sync = () => setIsXlViewport(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
   }, []);
 
-  const loadQueue = useCallback(
-    async (signal: AbortSignal) => {
-      try {
-        const res = await api.listConversations(filters, signal);
-        setQueueItems(res.items);
-        setQueueTotal(res.total);
-
-        setSelectedId((prev) => {
-          const requestedAwb = filters.awb?.toLowerCase();
-          if (requestedAwb) {
-            const match = res.items.find((c) => c.awb.toLowerCase() === requestedAwb);
-            if (match) return match.id;
-          }
-          if (prev && res.items.some((c) => c.id === prev)) return prev;
-          return res.items[0]?.id ?? null;
-        });
-      } finally {
-        setQueueLoading(false);
-      }
-    },
-    [filters],
-  );
-
-  const { refreshNow: refreshQueue } = useSmartPoll(
-    loadQueue,
-    [
-      filters.status,
-      filters.owner,
-      filters.brand,
-      filters.language,
-      filters.reason_code,
-      filters.awb,
-      includeEval,
-    ],
-    { intervalMs: 2500, enabled: true },
-  );
-
-  const thread = useInboxThread(selectedId);
-
-  const patchFilters = useCallback(
-    (patch: Partial<ConversationQueryParams>, replaceAll = false) => {
-      const next = replaceAll ? new URLSearchParams() : new URLSearchParams(searchParams);
-      const keys: Array<keyof ConversationQueryParams> = [
-        "status",
-        "owner",
-        "brand",
-        "language",
-        "reason_code",
-        "awb",
-      ];
-      for (const k of keys) {
-        if (k in patch) {
-          const val = patch[k];
-          if (val) next.set(k, String(val));
-          else next.delete(k);
-        }
-      }
-      setSearchParams(next);
-    },
-    [searchParams, setSearchParams],
-  );
-
-  const handleClearFilters = useCallback(() => {
-    setAwbInput("");
-    setSearchParams(new URLSearchParams());
-  }, [setSearchParams]);
+  const focusChatMobile = useCallback(() => setMobilePane("chat"), []);
+  const queue = useInboxQueueState(includeEval, focusChatMobile);
+  const thread = useInboxThread(queue.selectedId);
 
   const handleConversationPatched = useCallback(
     (updated: ConversationSummaryOut) => {
       thread.patchConversation(updated);
-      setQueueItems((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+      queue.setQueueItems((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
       refreshMetrics();
     },
-    [thread, refreshMetrics],
+    [thread, queue, refreshMetrics],
   );
 
   const handleRefreshAll = useCallback(() => {
     thread.refreshNow();
-    refreshQueue();
+    queue.refreshQueue();
     refreshMetrics();
-  }, [thread, refreshQueue, refreshMetrics]);
+  }, [thread, queue, refreshMetrics]);
 
   const handleOverrideCommitted = useCallback(
     (updated: ConversationSummaryOut) => {
@@ -161,9 +58,24 @@ export function InboxPage() {
     [handleConversationPatched, handleRefreshAll],
   );
 
+  const handleOpenViews = () => {
+    if (window.innerWidth >= 1280) setTreeOpenDesktop(true);
+    else setTreeSheetOpen(true);
+  };
+
+  const handleToggleInspector = () => {
+    if (window.innerWidth < 768) {
+      setMobilePane((p) => (p === "details" ? "chat" : "details"));
+    } else if (window.innerWidth >= 1280) {
+      setInspectorOpenDesktop((v) => !v);
+    } else {
+      setInspectorSheetOpen((v) => !v);
+    }
+  };
+
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-black">
-      {/* Narrow/Mobile 3-Pane Switcher (<768px) */}
+      {/* Mobile 3-Pane Switcher (<768px) */}
       <div className="flex h-11 shrink-0 items-center justify-center border-b border-[var(--border-hairline)] bg-[#060608] px-3 md:hidden">
         <div className="inline-flex rounded-lg bg-white/[0.04] p-0.5">
           {(["queue", "chat", "details"] as const).map((pane) => (
@@ -183,26 +95,37 @@ export function InboxPage() {
         </div>
       </div>
 
-      {/* 3-Panel Desktop Workspace: Queue | Conversation | Details */}
+      {/* Balanced 4-Panel Desktop Workspace: Tree | Queue | Chat | Details */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
+        {treeOpenDesktop && (
+          <div className="hidden h-full xl:block">
+            <InboxTreeSidebar
+              filters={queue.filters}
+              brands={queue.brands}
+              onPatchFilters={queue.patchFilters}
+              onCollapse={() => setTreeOpenDesktop(false)}
+            />
+          </div>
+        )}
+
         <div
           className={
             mobilePane === "queue" ? "flex h-full w-full md:w-auto" : "hidden h-full md:flex"
           }
         >
           <QueuePane
-            items={queueItems}
-            total={queueTotal}
-            loading={queueLoading}
-            selectedId={selectedId}
-            filters={filters}
-            brands={brands}
-            awbInput={awbInput}
-            onPatchFilters={patchFilters}
-            onAwbInputChange={setAwbInput}
-            onClearFilters={handleClearFilters}
+            items={queue.queueItems}
+            total={queue.queueTotal}
+            loading={queue.queueLoading}
+            selectedId={queue.selectedId}
+            filters={queue.filters}
+            awbInput={queue.awbInput}
+            showViewsToggle={!treeOpenDesktop}
+            onOpenViews={handleOpenViews}
+            onAwbInputChange={queue.setAwbInput}
+            onClearFilters={queue.clearFilters}
             onSelect={(conv) => {
-              setSelectedId(conv.id);
+              queue.setSelectedId(conv.id);
               setMobilePane("chat");
             }}
           />
@@ -217,12 +140,8 @@ export function InboxPage() {
             conversation={thread.conversation}
             messages={thread.messages}
             loading={thread.loading}
-            inspectorOpen={inspectorOpenDesktop}
-            onToggleInspector={() =>
-              window.innerWidth >= 1120
-                ? setInspectorOpenDesktop((v) => !v)
-                : setInspectorSheetOpen((v) => !v)
-            }
+            inspectorOpen={isXlViewport ? inspectorOpenDesktop : inspectorSheetOpen}
+            onToggleInspector={handleToggleInspector}
             onConversationPatched={handleConversationPatched}
             onRefreshThread={handleRefreshAll}
           />
@@ -241,7 +160,7 @@ export function InboxPage() {
         )}
 
         {inspectorOpenDesktop && (
-          <div className="hidden h-full min-[1120px]:block">
+          <div className="hidden h-full xl:block">
             <InspectorPane
               conversation={thread.conversation}
               pendingAction={thread.pendingAction}
@@ -253,12 +172,28 @@ export function InboxPage() {
         )}
       </div>
 
-      {/* Slide-over Details Drawer for medium/minimized windows (768px–1119px) */}
+      {/* Left Inbox Views Drawer (<1280px) */}
+      <Sheet open={treeSheetOpen} onOpenChange={setTreeSheetOpen}>
+        <SheetContent side="left" className="w-[248px] max-w-[85vw] p-0" showCloseButton={false}>
+          <SheetTitle className="sr-only">Inbox views</SheetTitle>
+          <SheetDescription className="sr-only">Filter threads by queue or brand</SheetDescription>
+          <InboxTreeSidebar
+            filters={queue.filters}
+            brands={queue.brands}
+            onPatchFilters={queue.patchFilters}
+            onCollapse={() => setTreeSheetOpen(false)}
+            onItemSelected={() => setTreeSheetOpen(false)}
+            className="w-full border-r-0"
+          />
+        </SheetContent>
+      </Sheet>
+
+      {/* Right Shipment Details Drawer (768px–1279px) */}
       <Sheet open={inspectorSheetOpen} onOpenChange={setInspectorSheetOpen}>
-        <SheetContent side="right" className="w-[340px] max-w-[92vw] p-0" showCloseButton={false}>
+        <SheetContent side="right" className="w-[336px] max-w-[92vw] p-0" showCloseButton={false}>
           <SheetTitle className="sr-only">Shipment details</SheetTitle>
           <SheetDescription className="sr-only">
-            Inspect shipment summary, manual actions, and timeline
+            Inspect shipment summary, manual actions, and parcel timeline
           </SheetDescription>
           <InspectorPane
             conversation={thread.conversation}

@@ -1,0 +1,31 @@
+name: Background NDR Tick
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: internal-tick
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    name: Trigger POST /internal/tick
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call Render /internal/tick (Bearer-protected, max 25s)
+        env:
+          BACKEND_URL: ${{ secrets.BACKEND_URL }}
+          INTERNAL_TICK_SECRET: ${{ secrets.INTERNAL_TICK_SECRET }}
+        run: |
+          if [ -z "$BACKEND_URL" ] || [ -z "$INTERNAL_TICK_SECRET" ]; then
+            echo "Missing BACKEND_URL or INTERNAL_TICK_SECRET repository secret."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 25 \
+            -X POST "${BACKEND_URL%/}/internal/tick" \
+            -H "Authorization: Bearer ${INTERNAL_TICK_SECRET}" \
+            -H "Content-Type: application/json"
+          echo ""

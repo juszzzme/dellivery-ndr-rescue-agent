@@ -10,6 +10,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@dicebear/collection": "^9.4.3",
+    "@dicebear/core": "^9.4.3",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-table": "^9.3.8",
     "class-variance-authority": "^0.7.1",

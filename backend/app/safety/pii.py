@@ -58,21 +58,24 @@ _LEADING_ADDR_PREFIX_RE = re.compile(
     r"^(?:"
     r"(?:the\s+)?(?:my\s+)?(?:new\s+|correct(?:ed)?\s+)?address\s*(?:is|hai|:|-)?\s*"
     r"|(?:the\s+)?address\s+(?:is\s+wrong|galat\s+hai)[.,!\s]*(?:it\s+is\s+|new\s+address\s*(?:is|:)?\s*)?"
+    r"|house\s*(?:no\.?|number)\s+(?:is\s+)?missing[.,!\s]*(?:full\s+address\s*:?\s*)?"
+    r"|ghar\s+ka\s+number\s+missing\s+tha[.,!\s]*"
     r"|it\s+is\s+"
     r"|please\s+(?:deliver|send)\s+(?:to|at)\s+"
     r"|mera\s+(?:naya\s+)?address\s*(?:hai|:)?\s*"
     r"|मेरा\s+(?:नया\s+)?पता\s*(?:है|:)?\s*"
     r"|पता\s+गलत\s+है[।.,!\s]*"
     r"|என்\s+(?:புதிய\s+)?முகவரி\s*:?\s*"
+    r"|முகவரி\s+தவறு[.,!\s]*"
     r")+",
     re.IGNORECASE,
 )
 _LANDMARK_PREFIX_RE = re.compile(
-    r"(?:,|\s+)(?:near|opposite|opp\.?|beside|behind|next\s+to)\s+(.+)$",
+    r"(?:,|\s+)(?:near|opposite|opp\.?|beside|behind|next\s+to|landmark\s*:?)\s+(.+)$",
     re.IGNORECASE,
 )
 _LANDMARK_POSTFIX_RE = re.compile(
-    r"^(.*?)(?:,|\s+)([^,]{2,60}?)\s+(?:ke\s+paas|ke\s+samne|ke\s+peeche|paas|के\s+पास|के\s+सामने|பக்கத்தில்|அருகில்|எதிரில்|pakkathula)\b",
+    r"^(.*?)(?:,|\s+)([^,]{2,60}?)\s+(?:ke\s+paas|ke\s+samne|ke\s+peeche|paas|के\s+पास|के\s+सामने|பக்கத்தில்|அருகில்|எதிரில்|pakkathula)(?=\s|$|[.,।])",
     re.IGNORECASE,
 )
 _PIN_LABEL_RE = re.compile(

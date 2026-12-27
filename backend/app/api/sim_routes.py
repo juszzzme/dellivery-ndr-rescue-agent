@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import secrets
 import uuid
 from typing import Any
 
@@ -13,6 +14,39 @@ from app.api.ops_write_routes import get_default_tms_key, load_mutable_conversat
 from app.api.schemas import CreateSandboxNDRRequest, SimulateCustomerRequest
 from app.api.security import rate_limit_dependency, require_sim_session
 from app.tms.client import TMSClient, TMSError
+
+# Realistic Indian e-commerce SKUs used when Mock TMS returns its hardcoded "Kurta" default.
+MOCK_SANDBOX_ITEMS: tuple[dict[str, Any], ...] = (
+    {"sku": "SBX-01", "name": "Cotton Linen Shirt", "qty": 1},
+    {"sku": "SBX-02", "name": "Memory Foam Pillow", "qty": 1},
+    {"sku": "SBX-03", "name": "Wireless Earbuds", "qty": 1},
+    {"sku": "SBX-04", "name": "Ceramic Coffee Mug Set", "qty": 2},
+    {"sku": "SBX-05", "name": "Running Shoes (UK 8)", "qty": 1},
+    {"sku": "SBX-06", "name": "Ayurvedic Face Serum", "qty": 1},
+    {"sku": "SBX-07", "name": "Leather Laptop Sleeve", "qty": 1},
+    {"sku": "SBX-08", "name": "Stainless Steel Flask", "qty": 1},
+    {"sku": "SBX-09", "name": "Handloom Bedsheet Set", "qty": 1},
+    {"sku": "SBX-10", "name": "Smart Fitness Band", "qty": 1},
+    {"sku": "SBX-11", "name": "Canvas Everyday Backpack", "qty": 1},
+    {"sku": "SBX-12", "name": "Matte Desk Lamp", "qty": 1},
+    {"sku": "SBX-13", "name": "Polarized Sunglasses", "qty": 1},
+    {"sku": "SBX-14", "name": "Brass Spice Masala Box", "qty": 1},
+    {"sku": "SBX-15", "name": "Yoga Mat (6mm)", "qty": 1},
+    {"sku": "SBX-16", "name": "Electric Kettle 1.5L", "qty": 1},
+)
+
+
+def _pick_sandbox_items(raw_items: Any) -> list[dict[str, Any]]:
+    """Replace empty or hardcoded Mock TMS 'Kurta' defaults with a random realistic mock item."""
+    if not isinstance(raw_items, list) or not raw_items:
+        return [dict(secrets.choice(MOCK_SANDBOX_ITEMS))]
+    if (
+        len(raw_items) == 1
+        and isinstance(raw_items[0], dict)
+        and str(raw_items[0].get("name", "")).strip().lower() == "kurta"
+    ):
+        return [dict(secrets.choice(MOCK_SANDBOX_ITEMS))]
+    return raw_items
 
 
 def _require_simulator_enabled(request: Request) -> None:
@@ -111,8 +145,11 @@ async def create_sandbox_ndr(
         raise HTTPException(status_code=502, detail="Failed to create sandbox NDR in TMS") from exc
 
     ndr_event = dict(created.get("ndr") or created)
-    if not ndr_event.get("awb") and isinstance(created.get("shipment"), dict):
-        ndr_event["awb"] = created["shipment"].get("awb")
+    shipment_obj = created.get("shipment") if isinstance(created.get("shipment"), dict) else {}
+    if not ndr_event.get("awb") and shipment_obj:
+        ndr_event["awb"] = shipment_obj.get("awb")
+    raw_items = ndr_event.get("items") or shipment_obj.get("items")
+    ndr_event["items"] = _pick_sandbox_items(raw_items)
     ndr_event.setdefault("ndr_id", f"NDR-{ndr_event.get('awb', uuid.uuid4().hex[:8])}")
     ndr_event.setdefault("reason_code", req.reason_code)
     if req.brand and req.brand.strip() and req.brand.strip().lower() != "default":

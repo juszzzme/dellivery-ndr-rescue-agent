@@ -5,6 +5,8 @@ import { api } from "@/api/client";
 import type { BrandConfigOut, ConversationSummaryOut } from "@/api/types";
 import { NdrExpandableRow } from "@/components/ndr/NdrExpandableRow";
 import { NdrFiltersBar, type FunnelTab } from "@/components/ndr/NdrFiltersBar";
+import { NdrMobileCard } from "@/components/ndr/NdrMobileCard";
+import { NdrStageCards } from "@/components/ndr/NdrStageCards";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useOps } from "@/context/OpsContext";
@@ -143,11 +145,11 @@ export function NdrTablePage() {
       <div className="mx-auto flex max-w-7xl flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-[18px] font-semibold tracking-tight text-[var(--ink-primary)]">
+            <h2 className="text-[19px] font-semibold tracking-tight text-[var(--ink-primary)]">
               Failed Delivery Shipments
             </h2>
             <p className="mt-0.5 text-[13px] text-[var(--ink-muted)]">
-              Filter, sort, and expand any shipment to inspect its parcel timeline.
+              Pick a recovery stage below to inspect shipments, parcel history, or jump straight into Inbox.
             </p>
           </div>
           <span className="font-tech rounded-full border border-[var(--border-hairline)] bg-[#0c0c0f] px-3 py-1 text-[12px] text-[var(--ink-muted)]">
@@ -155,9 +157,9 @@ export function NdrTablePage() {
           </span>
         </div>
 
+        <NdrStageCards activeTab={tab} counts={counts} onSelectTab={(next) => setParam("tab", next)} />
+
         <NdrFiltersBar
-          tab={tab}
-          counts={counts}
           awbQuery={awbQuery}
           reasonFilter={reasonFilter}
           brandFilter={brandFilter}
@@ -169,8 +171,29 @@ export function NdrTablePage() {
           onClearFilters={() => setSearchParams(tab === "required" ? {} : { tab })}
         />
 
-        {/* Carded Table Container with breathing gap on all 4 corners */}
-        <div className="silver-rim overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[#0a0a0d]">
+        {/* Mobile Scannable Cards (<768px) */}
+        <div className="space-y-3 md:hidden">
+          {loading && items.length === 0 ? (
+            Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-36 w-full rounded-xl" />
+            ))
+          ) : sortedRows.length === 0 ? (
+            <div className="flex flex-col items-center justify-center gap-2 rounded-xl border border-[var(--border-hairline)] bg-[#0a0a0d] px-6 py-12 text-center">
+              <PackageX className="size-6 text-[var(--ink-muted)]" aria-hidden="true" />
+              <p className="text-[14px] font-medium text-[var(--ink-primary)]">
+                No shipments in this stage
+              </p>
+              <p className="text-[13px] text-[var(--ink-muted)]">
+                Switch recovery stages above or click <strong>New NDR</strong>.
+              </p>
+            </div>
+          ) : (
+            sortedRows.map((conv) => <NdrMobileCard key={conv.id} conv={conv} />)
+          )}
+        </div>
+
+        {/* Desktop Sortable Table (>=768px) */}
+        <div className="silver-rim hidden overflow-hidden rounded-xl border border-[var(--border-hairline)] bg-[#0a0a0d] md:block">
           <div className="overflow-x-auto overscroll-contain">
             {loading && items.length === 0 ? (
               <div className="space-y-2 p-5">
@@ -185,8 +208,8 @@ export function NdrTablePage() {
                   No shipments in this bucket
                 </p>
                 <p className="max-w-sm text-[13px] text-[var(--ink-muted)]">
-                  Switch tabs above, clear active filters, or click <strong>New NDR</strong> in the
-                  top bar.
+                  Switch stages above, clear active filters, or click <strong>New NDR</strong> in
+                  the top bar.
                 </p>
               </div>
             ) : (

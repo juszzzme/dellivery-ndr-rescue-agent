@@ -26,6 +26,11 @@ Return ONLY a valid JSON object matching this exact schema:
   "wants_discount_or_refund": boolean,
   "confidence": float 0.0 to 1.0
 }
+Intent disambiguation rules:
+- switch_prepaid (wants_prepaid=true): customer asks to pay online, via UPI, card, or payment link instead of COD cash (even if phrased as a question in Hindi/Tamil/Hinglish). NEVER label online payment requests as ask_discount_or_refund.
+- ask_discount_or_refund (wants_discount_or_refund=true): ONLY when customer requests a discount, cashback, fee waiver, compensation, or refund.
+- abuse (is_abusive=true): customer insults/berates the company or agents or tells them to stop harassing without giving any delivery instruction. Do NOT mark mild frustration that includes a delivery date/slot/address as abuse.
+- refuse_order: customer explicitly wants to cancel, return, or rejects an order they never placed.
 Never invent data. Never promise discounts or refunds. Preserve Latin street/landmark/brand names verbatim."""
 
 # Pure unambiguous confirmation fast-path (skips LLM Call #1 in AWAITING_CONFIRMATION -> ₹0 cost)

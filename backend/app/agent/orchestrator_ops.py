@@ -222,11 +222,16 @@ class OrchestratorOpsMixin:
         )
 
     async def send_reminder_or_escalate(
-        self, session: AsyncSession, *, conversation_id: uuid.UUID
+        self, session: AsyncSession, *, conversation_id: uuid.UUID, allow_eval: bool = False
     ) -> ReminderResult:
         """Send <= max_reminders follow-up, or escalate to human Ops if already reminded."""
         conv = await self._lock_conversation(session, conversation_id)
-        if conv is None or conv.status != "open" or conv.owner != "bot" or conv.is_eval:
+        if (
+            conv is None
+            or conv.status != "open"
+            or conv.owner != "bot"
+            or (conv.is_eval and not allow_eval)
+        ):
             return ReminderResult(conversation_id=conversation_id, action="skipped")
         if await self._is_phone_opted_out(
             session, tenant_hash=conv.tenant_hash, phone_hash=conv.phone_hash

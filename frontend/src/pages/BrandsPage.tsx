@@ -68,16 +68,15 @@ export function BrandsPage() {
   };
 
   return (
-    <div className="h-full overflow-y-auto overscroll-contain p-4 sm:p-6">
+    <div className="h-full overflow-y-auto overscroll-contain bg-black p-4 sm:p-6">
       <div className="mx-auto max-w-5xl space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-[18px] font-semibold tracking-tight text-[var(--ink-primary)]">
+            <h2 className="text-[19px] font-semibold tracking-tight text-[var(--ink-primary)]">
               Brand Rules
             </h2>
             <p className="mt-0.5 text-[13px] text-[var(--ink-muted)]">
-              Per-brand tone, allowed actions, languages, and reminder caps apply live on the next
-              buyer turn.
+              Control how the AI speaks, which TMS actions it may automate, and when it hands off to human ops.
             </p>
           </div>
 
@@ -94,7 +93,7 @@ export function BrandsPage() {
         {adding && (
           <form
             onSubmit={(e) => void handleCreateBrand(e)}
-            className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-sidebar)] p-3.5"
+            className="silver-rim flex flex-wrap items-center gap-2.5 rounded-xl border border-white/14 bg-[#0b0b0f] p-3.5"
           >
             <input
               type="text"
@@ -104,7 +103,7 @@ export function BrandsPage() {
               value={newBrandName}
               onChange={(e) => setNewBrandName(e.target.value)}
               placeholder="Brand name (e.g. FabVibe, QuickKart…)"
-              className="h-9 min-w-[220px] flex-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[13px]"
+              className="h-9 min-w-[200px] flex-1 rounded-lg border border-white/12 bg-[#111116] px-3 text-[13px] text-[var(--ink-primary)]"
             />
             <button
               type="submit"
@@ -116,7 +115,7 @@ export function BrandsPage() {
             <button
               type="button"
               onClick={() => setAdding(false)}
-              className="h-9 cursor-pointer rounded-lg border border-[var(--border-hairline)] px-3.5 text-[13px] text-[var(--ink-secondary)]"
+              className="h-9 cursor-pointer rounded-lg border border-[var(--border-hairline)] px-3.5 text-[13px] text-[var(--ink-secondary)] hover:text-white"
             >
               Cancel
             </button>
@@ -126,10 +125,10 @@ export function BrandsPage() {
           </form>
         )}
 
-        <div className="grid gap-5 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="grid gap-5 lg:grid-cols-[252px_minmax(0,1fr)]">
           {/* Brand Selector Sidebar */}
-          <aside className="space-y-1.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-sidebar)] p-3">
-            <p className="px-2 py-1 text-[12px] font-medium text-[var(--ink-muted)]">
+          <aside className="space-y-1.5 rounded-xl border border-[var(--border-hairline)] bg-[#08080c] p-3">
+            <p className="px-2 py-1 text-[11.5px] font-medium uppercase tracking-wider text-[var(--ink-low)]">
               Configured brands ({brands.length})
             </p>
             {loading ? (
@@ -138,44 +137,46 @@ export function BrandsPage() {
                 <Skeleton className="h-12 w-full rounded-lg" />
               </div>
             ) : (
-              brands.map((b) => {
-                const active = b.brand_name === activeBrand?.brand_name;
-                return (
-                  <button
-                    key={b.brand_name}
-                    type="button"
-                    onClick={() => setSelectedName(b.brand_name)}
-                    className={`flex w-full cursor-pointer flex-col items-start rounded-lg px-3 py-2.5 text-left transition-colors ${
-                      active
-                        ? "bg-[var(--bg-surface)] shadow-[0_1px_2px_rgba(0,0,0,0.05),0_0_0_1px_var(--border-hairline)]"
-                        : "hover:bg-[var(--bg-hover)]"
-                    }`}
-                  >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span
-                        translate="no"
-                        className="truncate text-[14px] font-medium text-[var(--ink-primary)]"
-                      >
-                        {b.brand_name}
-                      </span>
-                      {b.brand_name === "default" && (
-                        <span className="font-tech inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--paper-wash)] px-2 py-0.5 text-[12px] text-[var(--ink-muted)]">
-                          <Shield className="size-3" aria-hidden="true" />
-                          Fallback
+              <div className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+                {brands.map((b) => {
+                  const active = b.brand_name === activeBrand?.brand_name;
+                  return (
+                    <button
+                      key={b.brand_name}
+                      type="button"
+                      onClick={() => setSelectedName(b.brand_name)}
+                      className={`flex shrink-0 cursor-pointer flex-col items-start rounded-lg px-3 py-2.5 text-left transition-colors lg:w-full ${
+                        active
+                          ? "silver-rim bg-white/[0.09] ring-1 ring-white/15"
+                          : "hover:bg-white/[0.04]"
+                      }`}
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span
+                          translate="no"
+                          className="truncate text-[13.5px] font-medium text-[var(--ink-primary)]"
+                        >
+                          {b.brand_name}
                         </span>
-                      )}
-                    </div>
-                    <span className="mt-1 truncate text-[12px] text-[var(--ink-muted)]">
-                      {b.allowed_actions.length} actions · {b.supported_languages.join(", ")}
-                    </span>
-                  </button>
-                );
-              })
+                        {b.brand_name === "default" && (
+                          <span className="font-tech inline-flex items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[#111116] px-2 py-0.5 text-[11px] text-[var(--ink-muted)]">
+                            <Shield className="size-3" aria-hidden="true" />
+                            Fallback
+                          </span>
+                        )}
+                      </div>
+                      <span className="mt-1 truncate text-[11.5px] text-[var(--ink-muted)]">
+                        {b.allowed_actions.length} actions · {b.supported_languages.length} languages
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             )}
           </aside>
 
-          {/* Settings 12 Style Preference Editor */}
-          <section className="rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-elevated)] p-5 sm:p-6">
+          {/* Policy Editor */}
+          <section className="silver-rim rounded-xl border border-[var(--border-hairline)] bg-[#0a0a0e] p-4 sm:p-6">
             {activeBrand ? (
               <>
                 <div className="mb-5 flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-hairline)] pb-4">
@@ -187,10 +188,11 @@ export function BrandsPage() {
                       {activeBrand.brand_name}
                     </h3>
                     <p className="font-tech mt-0.5 text-[12px] text-[var(--ink-muted)]">
-                      Updated {formatIstTime(activeBrand.updated_at)} IST
+                      Active immediately on next buyer turn · Updated {formatIstTime(activeBrand.updated_at)} IST
                     </p>
                   </div>
                 </div>
+
                 <BrandPolicyForm brand={activeBrand} onSaved={handleSaved} />
               </>
             ) : (

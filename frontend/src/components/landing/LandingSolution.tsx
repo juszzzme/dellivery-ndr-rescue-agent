@@ -67,6 +67,7 @@ export function LandingSolution() {
       <Container>
         <Reveal>
           <SectionHead
+            align="left"
             pill="The solution"
             before="Automated rescue built for"
             accent="real logistics"

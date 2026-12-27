@@ -675,3 +675,76 @@ async def test_red_first_timeout_on_stop_still_persists_opt_out_and_confirms() -
             assert len(opt_outs) == 1
 
     await engine.dispose()
+
+
+def test_red_first_stop_idiom_vs_opt_out_and_multilingual_abuse() -> None:
+    """Frustrated idioms like 'stop wasting my time' must escalate as abuse, not opt-out."""
+    assert is_opt_out("You people are useless idiots, stop wasting my time") is False
+    assert is_abusive_text("You people are useless idiots, stop wasting my time") is True
+    assert is_opt_out("You idiots are useless, STOP messaging me now") is True
+
+    assert is_abusive_text("Pagal ho kya, baar baar message kyun") is True
+    assert is_abusive_text("Tum log bekaar ho, dimaag mat khao") is True
+    assert is_abusive_text("तुम लोग बेकार हो, परेशान मत करो।") is True
+    assert is_abusive_text("நீங்கள் பயனற்றவர்கள், தொல்லை செய்யாதீர்கள்.") is True
+    # Mild venting with delivery instruction must NOT trigger deterministic abuse
+    assert is_abusive_text("delivery wale bahut late hain, kal shaam bhej do") is False
+
+
+def test_red_first_local_address_parser_landmark_keyword_and_tamil() -> None:
+    """Clean addresses using 'landmark <name>' or Tamil prefixes parse locally with 0% LLM PII."""
+    p1 = try_parse_address_locally(
+        "House no is missing. Full address: Plot 9, Lane 4, Shivaji Colony, "
+        "landmark Hanuman temple, 500032"
+    )
+    assert p1 is not None
+    assert p1.pincode == "500032"
+    assert p1.landmark == "Hanuman temple"
+    assert "Plot 9" in p1.line1
+
+    p2 = try_parse_address_locally(
+        "முகவரி தவறு. Flat 302, Shanti Apartments, Sector 21, Reliance Fresh அருகில், பின்கோடு 600020"
+    )
+    assert p2 is not None
+    assert p2.pincode == "600020"
+    assert p2.landmark == "Reliance Fresh"
+    assert "Flat 302" in p2.line1
+
+
+async def test_red_first_sarvam_transient_429_retries_before_failing() -> None:
+    """Transient HTTP 429 rate-limit burst should retry cleanly with backoff before failing."""
+    attempts = {"n": 0}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        attempts["n"] += 1
+        if attempts["n"] == 1:
+            return httpx.Response(
+                429, text="Rate limit exceeded, slow down", headers={"Retry-After": "0"}
+            )
+        return httpx.Response(
+            200,
+            json={
+                "choices": [
+                    {
+                        "message": {
+                            "content": json.dumps(
+                                {
+                                    "intent": "switch_prepaid",
+                                    "detected_language": "en",
+                                    "wants_prepaid": True,
+                                    "confidence": 0.95,
+                                }
+                            )
+                        }
+                    }
+                ],
+                "usage": {"prompt_tokens": 50, "completion_tokens": 20},
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        provider = SarvamProvider(api_key="sk_test", http_client=client)
+        ext, _ = await provider.extract("sys", "Switch to prepaid please")
+        assert attempts["n"] == 2
+        assert ext.intent == "switch_prepaid"
+

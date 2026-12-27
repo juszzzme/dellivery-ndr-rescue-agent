@@ -1,19 +1,10 @@
 import { useState } from "react";
-import {
-  CalendarClock,
-  ChevronDown,
-  ChevronRight,
-  Code2,
-  CreditCard,
-  MapPin,
-  RotateCcw,
-  X,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, Code2, History, X } from "lucide-react";
 import type { ConversationSummaryOut, OverrideAction, ShipmentEventOut } from "@/api/types";
 import { CopyButton } from "@/components/copy-button";
 import { EventTimeline } from "@/components/inbox/EventTimeline";
+import { InspectorSummaryCards } from "@/components/inbox/InspectorSummaryCards";
 import { ManualOverrideDialog } from "@/components/inbox/ManualOverrideDialog";
-import { Steps } from "@/components/steps";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
 
@@ -26,24 +17,7 @@ interface InspectorPaneProps {
   className?: string;
 }
 
-type InspectorTab = "overview" | "timeline";
-
-const FSM_STEPS = [{ label: "Open" }, { label: "Confirming" }, { label: "Resolved" }];
-
-function stepIndexFor(conv: ConversationSummaryOut): number {
-  if (
-    conv.status === "resolved" ||
-    conv.status === "rto_confirmed" ||
-    conv.status === "opted_out" ||
-    conv.fsm_state === "RESOLVED" ||
-    conv.fsm_state === "RTO_CONFIRMED" ||
-    conv.fsm_state === "OPTED_OUT"
-  ) {
-    return 3;
-  }
-  if (conv.fsm_state === "AWAITING_CONFIRMATION") return 1;
-  return 0;
-}
+type InspectorView = "all" | "timeline";
 
 export function InspectorPane({
   conversation,
@@ -53,7 +27,7 @@ export function InspectorPane({
   onOverrideCommitted,
   className,
 }: InspectorPaneProps) {
-  const [tab, setTab] = useState<InspectorTab>("overview");
+  const [view, setView] = useState<InspectorView>("all");
   const [jsonOpen, setJsonOpen] = useState(false);
   const [overrideAction, setOverrideAction] = useState<OverrideAction | null>(null);
 
@@ -62,7 +36,7 @@ export function InspectorPane({
       <aside
         aria-label="Shipment details"
         className={cn(
-          "flex h-full w-[336px] shrink-0 flex-col border-l border-[var(--border-hairline)] bg-[#060608] p-5 text-[13px] text-[var(--ink-muted)]",
+          "flex h-full w-[316px] shrink-0 flex-col border-l border-[var(--border-hairline)] bg-[#060608] p-5 text-[13px] text-[var(--ink-muted)]",
           className,
         )}
       >
@@ -71,7 +45,6 @@ export function InspectorPane({
     );
   }
 
-  const isEval = conversation.is_eval;
   const hasPending = Object.keys(pendingAction).length > 0;
   const pendingJson = JSON.stringify(pendingAction, null, 2);
 
@@ -79,37 +52,37 @@ export function InspectorPane({
     <aside
       aria-label="Shipment details and timeline"
       className={cn(
-        "flex h-full w-[336px] shrink-0 flex-col border-l border-[var(--border-hairline)] bg-[#060608]",
+        "flex h-full w-[316px] shrink-0 flex-col border-l border-[var(--border-hairline)] bg-[#060608]",
         className,
       )}
     >
-      {/* Clean 2-Tab Header (Reduces cognitive load — Overview & Actions vs Timeline) */}
-      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-3.5">
+      {/* Unified Header: All Details (with Timeline inline) | Timeline focus toggle */}
+      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-3">
         <div className="flex items-center gap-1 rounded-lg bg-white/[0.04] p-0.5">
           <button
             type="button"
-            onClick={() => setTab("overview")}
+            onClick={() => setView("all")}
             className={cn(
-              "cursor-pointer rounded-md px-3 py-1 text-[12px] font-medium transition-colors",
-              tab === "overview"
+              "cursor-pointer rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors",
+              view === "all"
                 ? "silver-rim bg-white/[0.1] text-white"
                 : "text-[var(--ink-muted)] hover:text-white",
             )}
           >
-            Overview
+            All
           </button>
           <button
             type="button"
-            onClick={() => setTab("timeline")}
+            onClick={() => setView("timeline")}
             className={cn(
-              "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1 text-[12px] font-medium transition-colors",
-              tab === "timeline"
+              "inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-[12px] font-medium transition-colors",
+              view === "timeline"
                 ? "silver-rim bg-white/[0.1] text-white"
                 : "text-[var(--ink-muted)] hover:text-white",
             )}
           >
             <span>Timeline</span>
-            <span className="font-tech text-[12px] opacity-75">{events.length}</span>
+            <span className="font-tech text-[11px] opacity-75">{events.length}</span>
           </button>
         </div>
 
@@ -117,7 +90,7 @@ export function InspectorPane({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close details panel"
+            aria-label="Close shipment details"
             className="grid size-8 cursor-pointer place-items-center rounded-lg text-[var(--ink-muted)] hover:bg-white/[0.06] hover:text-white"
           >
             <X className="size-4" aria-hidden="true" />
@@ -125,123 +98,62 @@ export function InspectorPane({
         )}
       </div>
 
-      {/* Tab Body */}
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">
-        {tab === "overview" ? (
-          <div className="space-y-5">
-            {/* Rescue Progress Card */}
-            <section className="silver-rim rounded-xl border border-[var(--border-hairline)] bg-[#0d0d10] p-3.5">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <span className="text-[12px] font-medium text-[var(--ink-muted)]">
-                  Rescue progress
-                </span>
-                <span className="font-tech rounded-md border border-[var(--border-hairline)] bg-white/[0.04] px-2 py-0.5 text-[12px] text-[var(--ink-secondary)]">
-                  {conversation.fsm_state}
-                </span>
-              </div>
-              <Steps steps={FSM_STEPS} current={stepIndexFor(conversation)} />
-            </section>
-
-            {/* Clean Masked Shipment Summary */}
-            <section className="space-y-2.5 rounded-xl border border-[var(--border-hairline)] bg-[#0d0d10] p-3.5 text-[13px]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--ink-muted)]">AWB</span>
-                <span className="flex items-center gap-1">
-                  <span translate="no" className="font-tech font-medium text-[var(--ink-primary)]">
-                    {conversation.awb}
-                  </span>
-                  <CopyButton text={conversation.awb} label="Copy AWB" variant="ghost" size="xs" />
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--ink-muted)]">Phone</span>
+      {/* Body */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3.5">
+        {view === "timeline" ? (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <p className="text-[12px] font-medium text-[var(--ink-muted)]">
+                Parcel milestones for{" "}
                 <span translate="no" className="font-tech text-[var(--ink-primary)]">
-                  {conversation.phone_masked}
+                  {conversation.awb}
                 </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--ink-muted)]">Brand</span>
-                <span translate="no" className="font-medium text-[var(--ink-primary)]">
-                  {conversation.brand}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--ink-muted)]">Payment</span>
-                <span className="font-tech text-[var(--ink-primary)]">
-                  {conversation.payment_mode} · Attempt #{conversation.attempt_no}
-                </span>
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[var(--ink-muted)]">Reason</span>
-                <span className="truncate text-right text-[var(--ink-secondary)]">
-                  {conversation.reason_code.replace(/_/g, " ")}
-                </span>
-              </div>
-            </section>
+              </p>
+              <span className="font-tech text-[11px] text-[var(--ink-low)]">
+                {events.length} events
+              </span>
+            </div>
+            <EventTimeline events={events} />
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <InspectorSummaryCards
+              conversation={conversation}
+              onSelectOverride={setOverrideAction}
+            />
 
-            {/* Manual Overrides */}
+            {/* Parcel History Timeline — Directly Visible Inline */}
             <section
-              aria-label="Manual TMS overrides"
-              className={`space-y-2.5 ${isEval ? "pointer-events-none opacity-55" : ""}`}
+              aria-label="Parcel history timeline"
+              className="rounded-xl border border-[var(--border-hairline)] bg-[#0c0c10] p-3"
             >
-              <div className="flex items-center justify-between">
-                <h3 className="text-[13px] font-semibold text-[var(--ink-primary)]">
-                  Manual actions
-                </h3>
-                {isEval && (
-                  <span className="font-tech text-[12px] text-[var(--ink-muted)]">Read only</span>
-                )}
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
+              <div className="mb-2.5 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1.5">
+                  <History className="size-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
+                  <h3 className="text-[12.5px] font-semibold text-[var(--ink-primary)]">
+                    Parcel History
+                  </h3>
+                </div>
                 <button
                   type="button"
-                  disabled={isEval}
-                  onClick={() => setOverrideAction("reattempt")}
-                  className="silver-rim inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[#121216] px-2.5 text-[13px] font-medium text-[var(--ink-primary)] hover:bg-white/[0.08]"
+                  onClick={() => setView("timeline")}
+                  className="font-tech cursor-pointer text-[11px] text-[var(--ink-muted)] transition-colors hover:text-white"
                 >
-                  <CalendarClock className="size-4 text-[var(--ink-muted)]" aria-hidden="true" />
-                  <span>Reattempt</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={isEval}
-                  onClick={() => setOverrideAction("address")}
-                  className="silver-rim inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[#121216] px-2.5 text-[13px] font-medium text-[var(--ink-primary)] hover:bg-white/[0.08]"
-                >
-                  <MapPin className="size-4 text-[var(--ink-muted)]" aria-hidden="true" />
-                  <span>Address</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={isEval}
-                  onClick={() => setOverrideAction("payment-mode")}
-                  className="silver-rim inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--border-hairline)] bg-[#121216] px-2.5 text-[13px] font-medium text-[var(--ink-primary)] hover:bg-white/[0.08]"
-                >
-                  <CreditCard className="size-4 text-[var(--ink-muted)]" aria-hidden="true" />
-                  <span>Prepaid</span>
-                </button>
-                <button
-                  type="button"
-                  disabled={isEval}
-                  onClick={() => setOverrideAction("rto")}
-                  className="inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--status-red)]/30 bg-[var(--status-red-bg)] px-2.5 text-[13px] font-medium text-[var(--status-red)] hover:opacity-90"
-                >
-                  <RotateCcw className="size-4" aria-hidden="true" />
-                  <span>Mark RTO</span>
+                  Focus ({events.length})
                 </button>
               </div>
+              <EventTimeline events={events} />
             </section>
 
             {/* Collapsible Pending Action JSON */}
             <Collapsible
               open={jsonOpen}
               onOpenChange={setJsonOpen}
-              className="rounded-xl border border-[var(--border-hairline)] bg-[#0d0d10]"
+              className="rounded-xl border border-[var(--border-hairline)] bg-[#0c0c10]"
             >
-              <CollapsibleTrigger className="flex w-full cursor-pointer items-center justify-between px-3.5 py-2.5 text-[13px] font-medium text-[var(--ink-secondary)] hover:bg-white/[0.04]">
+              <CollapsibleTrigger className="flex w-full cursor-pointer items-center justify-between px-3 py-2 text-[12.5px] font-medium text-[var(--ink-secondary)] hover:bg-white/[0.04]">
                 <span className="flex items-center gap-2">
-                  <Code2 className="size-4 text-[var(--ink-muted)]" aria-hidden="true" />
+                  <Code2 className="size-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
                   <span>Pending action JSON</span>
                   {hasPending && (
                     <span
@@ -251,9 +163,9 @@ export function InspectorPane({
                   )}
                 </span>
                 {jsonOpen ? (
-                  <ChevronDown className="size-4 text-[var(--ink-muted)]" aria-hidden="true" />
+                  <ChevronDown className="size-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
                 ) : (
-                  <ChevronRight className="size-4 text-[var(--ink-muted)]" aria-hidden="true" />
+                  <ChevronRight className="size-3.5 text-[var(--ink-muted)]" aria-hidden="true" />
                 )}
               </CollapsibleTrigger>
               <CollapsibleContent className="border-t border-[var(--border-hairline)] p-3">
@@ -268,13 +180,6 @@ export function InspectorPane({
                 </pre>
               </CollapsibleContent>
             </Collapsible>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            <p className="text-[13px] text-[var(--ink-muted)]">
-              Milestones for <span className="font-tech text-[var(--ink-primary)]">{conversation.awb}</span>
-            </p>
-            <EventTimeline events={events} />
           </div>
         )}
       </div>

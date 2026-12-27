@@ -86,6 +86,7 @@ class LLMProviderError(LLMError):
 _PRICING_PER_MILLION_INR: dict[str, tuple[Decimal, Decimal]] = {
     "sarvam-105b-conversations": (Decimal("10.0"), Decimal("25.0")),
     "sarvam-m": (Decimal("10.0"), Decimal("25.0")),
+    "gemini-3.1-flash-lite": (Decimal("8.5"), Decimal("34.0")),
     "gemini-3.5-flash-lite": (Decimal("8.5"), Decimal("34.0")),
     "gemini-3.6-flash": (Decimal("15.0"), Decimal("60.0")),
     "gemini-3.8-flash": (Decimal("20.0"), Decimal("80.0")),

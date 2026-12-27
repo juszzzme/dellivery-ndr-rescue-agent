@@ -1,13 +1,15 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Check } from "lucide-react";
 import { FlameButton, Frame, Reveal, SectionDivider } from "@/components/landing/FourteenKit";
-import { SpotlightCard } from "@/components/ui/spotlight-card";
+import { HeroAnnotationCue } from "@/components/landing/HeroAnnotationCue";
+import { HeroWhatsAppMockup } from "@/components/landing/HeroWhatsAppMockup";
 import { LandingFooter } from "@/components/landing/LandingFooter";
 import { LandingHowAndEngineered } from "@/components/landing/LandingHowAndEngineered";
 import { LandingNavbar } from "@/components/landing/LandingNavbar";
 import { LandingProblem } from "@/components/landing/LandingProblem";
 import { LandingSolution } from "@/components/landing/LandingSolution";
 import { ScrollProgressRail } from "@/components/landing/ScrollProgressRail";
+import { SpotlightCard } from "@/components/ui/spotlight-card";
 
 const SIMPLE_NAV_PILLS = [
   { to: "/overview", label: "Dashboard", sub: "Metrics & alerts" },
@@ -32,57 +34,63 @@ export function LandingPage() {
         <LandingNavbar />
 
         <main id="landing-main">
-          {/* Hero — Exact Fourteen typography & terracotta CTA, NO horizontal carousel */}
+          {/* Asymmetric Split Hero: Bigger Left-Aligned Headline + Live English WhatsApp Mockup */}
           <section
             id="top"
             aria-labelledby="hero-title"
-            className="relative overflow-hidden pb-14 pt-14 text-center md:pb-20 md:pt-24"
+            className="relative overflow-hidden pb-14 pt-12 md:pb-20 md:pt-20"
           >
-            <div className="relative mx-auto flex max-w-[960px] flex-col items-center px-5 sm:px-6">
-              <p className="mb-7 inline-flex items-center gap-2 rounded-full border border-line-strong bg-card px-4 py-1.5 text-[12px] font-medium text-ink-mid">
-                <span aria-hidden="true" className="size-1.5 rounded-full bg-good" />
-                Gurugram Ops Pilot · 4 Indian Languages
-              </p>
+            <div className="mx-auto max-w-[1060px] px-5 sm:px-8">
+              <div className="grid items-center gap-12 lg:grid-cols-[1.22fr_0.88fr] lg:gap-10">
+                {/* Left Column: Larger Left-Aligned Editorial Headline & CTA */}
+                <div className="flex flex-col items-start text-left">
+                  <h1
+                    id="hero-title"
+                    className="font-serif text-[clamp(2.85rem,1.4rem+4.7vw,5.15rem)] leading-[1.1] tracking-tight"
+                  >
+                    <span className="silver-headline block pb-1 text-balance">
+                      Stop losing COD orders
+                    </span>
+                    <em className="hero-rto-sheen mt-1 block pb-1.5 text-balance font-normal italic">
+                      to silent RTO
+                    </em>
+                  </h1>
 
-              <h1
-                id="hero-title"
-                className="font-serif text-[clamp(2.5rem,0.9rem+5.2vw,5rem)] leading-[1.18] tracking-tight"
-              >
-                <span className="silver-headline block pb-1.5 text-balance">
-                  Stop losing COD orders
-                </span>
-                <em className="mt-0.5 block text-balance font-normal italic text-[#c4c8d2]">
-                  to silent RTO
-                </em>
-              </h1>
+                  <p className="text-pretty mt-6 max-w-[34rem] text-[clamp(1.05rem,0.98rem+0.32vw,1.22rem)] leading-[1.6] text-ink-mid">
+                    An AI delivery-rescue engine and operator control for Dellivery.{" "}
+                    <strong className="font-medium text-ink">
+                      Recover failed deliveries and safely write updates to your TMS.
+                    </strong>
+                  </p>
 
-              <p className="text-pretty mt-6 max-w-[38rem] text-[clamp(1.05rem,1rem+0.3vw,1.2rem)] leading-[1.6] text-ink-mid">
-                An AI delivery-rescue engine and operator control for Dellivery.{" "}
-                <strong className="font-medium text-ink">
-                  Recover failed deliveries and safely write updates to your TMS.
-                </strong>
-              </p>
+                  <div className="mt-8 flex w-full flex-wrap items-center gap-4 sm:w-auto">
+                    <FlameButton to="/inbox" arrow className="w-full sm:w-auto">
+                      Open Inbox
+                    </FlameButton>
+                    <HeroAnnotationCue />
+                  </div>
 
-              <div className="mt-9 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
-                <FlameButton to="/inbox" arrow className="w-full sm:w-auto">
-                  Open Inbox
-                </FlameButton>
+                  <ul className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-ink-mid">
+                    {["Zero raw PII to LLMs", "IST non-Sunday guard", "Crash-safe idempotent TMS"].map(
+                      (item) => (
+                        <li key={item} className="flex items-center gap-1.5">
+                          <Check className="size-3.5 text-good" strokeWidth={2.8} aria-hidden="true" />
+                          <span>{item}</span>
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </div>
+
+                {/* Right Column: English Mobile WhatsApp NDR Rescue Preview */}
+                <Reveal delayMs={80} className="w-full">
+                  <HeroWhatsAppMockup />
+                </Reveal>
               </div>
 
-              <ul className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] text-ink-mid">
-                {["Zero raw PII to LLMs", "IST non-Sunday guard", "Crash-safe idempotent TMS"].map(
-                  (item) => (
-                    <li key={item} className="flex items-center gap-1.5">
-                      <Check className="size-3.5 text-good" strokeWidth={2.8} aria-hidden="true" />
-                      {item}
-                    </li>
-                  ),
-                )}
-              </ul>
-
-              {/* 4 Simple, Understandable Workspace Links with silver spotlight */}
-              <Reveal delayMs={100} className="mt-12 w-full max-w-[840px]">
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {/* 4 Workspace Links Dock Anchored Intentionally Below Split Hero */}
+              <Reveal delayMs={120} className="mt-14 w-full">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   {SIMPLE_NAV_PILLS.map((item) => (
                     <SpotlightCard
                       key={item.to}
@@ -116,11 +124,11 @@ export function LandingPage() {
           <LandingSolution />
           <SectionDivider delaySec={-5} />
           <LandingHowAndEngineered />
-          <SectionDivider delaySec={-1.5} />
         </main>
-
-        <LandingFooter />
       </Frame>
+
+      {/* Normal Full-Width Footer with Static 1px Silver Top Hairline (No Gliding Animation) */}
+      <LandingFooter />
     </div>
   );
 }

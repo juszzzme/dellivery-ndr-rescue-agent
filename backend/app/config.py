@@ -90,7 +90,7 @@ class Settings(BaseSettings):
     sarvam_model: str = "sarvam-105b-conversations"
 
     gemini_api_key: SecretStr = SecretStr("")
-    gemini_model: str = "gemini-3.5-flash-lite"
+    gemini_model: str = "gemini-3.1-flash-lite"
 
     # Feature Flags & Security
     enable_eval_endpoints: bool = True

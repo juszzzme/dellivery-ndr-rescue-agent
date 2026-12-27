@@ -5,6 +5,7 @@ import { api, formatElapsedSince, formatIstTime } from "@/api/client";
 import type { ConversationSummaryOut, ShipmentEventOut } from "@/api/types";
 import { CopyButton } from "@/components/copy-button";
 import { EventTimeline } from "@/components/inbox/EventTimeline";
+import { OpsAvatar } from "@/components/inbox/OpsAvatar";
 import { TableCell, TableRow } from "@/components/ui/table";
 
 interface NdrExpandableRowProps {
@@ -79,9 +80,19 @@ export function NdrExpandableRow({ conv }: NdrExpandableRowProps) {
 
         {/* Masked Customer */}
         <TableCell>
-          <div className="font-medium text-[var(--ink-primary)]">{conv.customer_first_name}</div>
-          <div translate="no" className="font-tech text-[12px] text-[var(--ink-muted)]">
-            {conv.phone_masked}
+          <div className="flex items-center gap-2.5">
+            <OpsAvatar
+              role="customer"
+              seed={`${conv.awb}-${conv.id}`}
+              alt={conv.customer_first_name}
+              size="sm"
+            />
+            <div className="min-w-0">
+              <div className="font-medium text-[var(--ink-primary)]">{conv.customer_first_name}</div>
+              <div translate="no" className="font-tech text-[12px] text-[var(--ink-muted)]">
+                {conv.phone_masked}
+              </div>
+            </div>
           </div>
         </TableCell>
 
@@ -152,7 +163,7 @@ export function NdrExpandableRow({ conv }: NdrExpandableRowProps) {
               </span>
             )}
             <Link
-              to={`/inbox?awb=${encodeURIComponent(conv.awb)}`}
+              to={`/inbox?select=${encodeURIComponent(conv.awb)}`}
               className="inline-flex h-8 items-center gap-1 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[12px] font-medium text-[var(--ink-primary)] hover:bg-[var(--bg-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span>Inbox</span>
@@ -189,8 +200,8 @@ export function NdrExpandableRow({ conv }: NdrExpandableRowProps) {
                   </span>
                 </div>
                 <Link
-                  to={`/inbox?awb=${encodeURIComponent(conv.awb)}`}
-                  className="mt-2 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-primary text-[13px] font-medium text-primary-foreground hover:opacity-90"
+                  to={`/inbox?select=${encodeURIComponent(conv.awb)}`}
+                  className="btn-silver mt-2 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg text-[13px] font-medium"
                 >
                   <span>Open in Inbox</span>
                   <ArrowRight className="size-3.5" aria-hidden="true" />

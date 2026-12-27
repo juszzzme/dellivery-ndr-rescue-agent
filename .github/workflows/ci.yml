@@ -29,7 +29,86 @@ jobs:
           uv pip install --python .venv/bin/python -e "backend[dev]"
 
       - name: Run Ruff lint
-        run: .venv/bin/ruff check --config backend/pyproject.toml backend tests
+        run: .venv/bin/ruff check --config backend/pyproject.toml backend tests eval
 
       - name: Run Pytest (SQLite in-memory, zero Neon burn)
         run: .venv/bin/pytest tests -v
+
+  frontend:
+    name: Frontend Typecheck & Production Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build TypeScript + Vite bundle
+        run: npm run build
+
+  secret-scan:
+    name: Public-Repo Secret & Hygiene Guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify no forbidden files or leaked credentials are tracked
+        run: |
+          python3 - <<'PY'
+          import re
+          import subprocess
+          import sys
+          from pathlib import Path
+
+          tracked = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+          forbidden_exact = {
+              ".env", "PRD.md", "IMPLEMENTATION_PLAN.md", "REQUIREMENTS_FOR_USER.md", "AGENTS.md"
+          }
+          forbidden_prefixes = ("_local/", ".agents/", "data/")
+          bad_files = [
+              f for f in tracked
+              if f in forbidden_exact or f.startswith(forbidden_prefixes) or f.endswith(".zip")
+          ]
+          if bad_files:
+              print("FAIL: Forbidden files tracked in git:", bad_files)
+              sys.exit(1)
+
+          secret_patterns = [
+              ("Google API key", re.compile(r"AIza[0-9A-Za-z_\-]{30,}")),
+              ("Live API key", re.compile(r"\b(?:sk_live_[A-Za-z0-9]{16,}|re_[A-Za-z0-9]{24,})")),
+              ("Neon Postgres password URL", re.compile(r"postgresql(?:\+asyncpg)?://[^:\s]+:[^@\s]{8,}@[^\s]*neon\.tech")),
+              ("TMS real sandbox key", re.compile(r"\btms_[0-9a-f]{24,}\b")),
+          ]
+          skip_secret_scan = {".env.example", ".github/workflows/ci.yml", "package-lock.json"}
+          leaks = []
+          for rel in tracked:
+              p = Path(rel)
+              if (
+                  not p.is_file()
+                  or rel in skip_secret_scan
+                  or p.name in skip_secret_scan
+                  or rel.startswith("tests/")
+                  or p.suffix in {".png", ".jpg", ".jpeg", ".webp", ".ico", ".woff2", ".lock"}
+              ):
+                  continue
+              text = p.read_text(encoding="utf-8", errors="ignore")
+              for label, rx in secret_patterns:
+                  if rx.search(text):
+                      leaks.append((rel, label))
+          if leaks:
+              print("FAIL: Potential secret detected:", leaks)
+              sys.exit(1)
+          print(f"PASS: Scanned {len(tracked)} tracked files — 0 forbidden files, 0 secrets.")
+          PY

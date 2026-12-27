@@ -1,84 +1,92 @@
 import { Link } from "react-router-dom";
 import { BrandWordmark } from "@/components/landing/LandingNavbar";
 
-const FOOTER_COLUMNS = [
-  {
-    title: "Control Tower",
-    links: [
-      { label: "Dashboard", to: "/overview" },
-      { label: "Inbox", to: "/inbox" },
-      { label: "Shipments", to: "/ndr" },
-      { label: "Brand Rules", to: "/brands" },
-    ],
-  },
-  {
-    title: "Overview",
-    links: [
-      { label: "Problem", href: "#problem" },
-      { label: "The Solution", href: "#solution" },
-      { label: "How it works", href: "#how" },
-      { label: "Engineered", href: "#engineered" },
-    ],
-  },
+const WORKSPACE_LINKS = [
+  { label: "Dashboard", to: "/overview" },
+  { label: "Inbox", to: "/inbox" },
+  { label: "Shipments", to: "/ndr" },
+  { label: "Brand Rules", to: "/brands" },
 ] as const;
 
+const SECTION_LINKS = [
+  { label: "Problem", href: "#problem" },
+  { label: "The Solution", href: "#solution" },
+  { label: "How it works", href: "#how" },
+  { label: "Engineered", href: "#engineered" },
+] as const;
+
+/**
+ * Normal full-width footer (no rounded box) on lifted obsidian-charcoal (#09090d),
+ * topped with a permanent static 1px silver hairline (no gliding beam animation).
+ */
 export function LandingFooter() {
   return (
-    <footer className="px-2 pb-4 pt-10 sm:px-8 sm:pb-8 sm:pt-12">
-      <div className="relative mx-auto max-w-[1100px] overflow-hidden rounded-[22px] border border-white/12 bg-wash/80 px-5 py-10 sm:rounded-[24px] sm:px-10 sm:py-12">
-        {/* Subtle white gradient shine along footer top and bottom edges */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-12 top-0 h-px bg-gradient-to-r from-transparent via-white/38 to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-24 bottom-0 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"
-        />
-        <div className="grid gap-10 lg:grid-cols-[5fr_7fr]">
+    <footer className="relative w-full bg-[#09090d]">
+      {/* Static 1px silver hairline: bright in the center, fading smoothly to both sides */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 h-px"
+        style={{
+          background:
+            "linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(228,232,240,0.16) 22%, rgba(255,255,255,0.52) 50%, rgba(228,232,240,0.16) 78%, rgba(255,255,255,0) 100%)",
+        }}
+      />
+
+      <div className="mx-auto max-w-[1100px] px-5 py-14 sm:px-8 sm:py-16">
+        <div className="grid gap-10 md:grid-cols-[1.6fr_1fr_1fr]">
+          {/* Column 1: Brand & IST Status */}
           <div>
             <BrandWordmark />
-            <p className="mt-4 max-w-[22rem] text-[14.5px] leading-[1.6] text-ink-mid">
+            <p className="mt-4 max-w-[24rem] text-[14px] leading-[1.65] text-ink-mid">
               Multilingual COD delivery recovery and crash-safe TMS orchestration for Dellivery
               operations teams.
             </p>
-            <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-line bg-card px-3.5 py-1.5 text-[12px] font-medium text-ink-mid">
+            <p className="mt-5 inline-flex items-center gap-2 rounded-full border border-white/10 bg-[#101016] px-3.5 py-1.5 text-[12px] font-medium text-ink-mid">
               <span aria-hidden="true" className="size-2 rounded-full bg-good" />
               Asia/Kolkata (IST) · All systems nominal
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-8 gap-y-8 sm:justify-items-end">
-            {FOOTER_COLUMNS.map((col) => (
-              <nav key={col.title} aria-label={col.title}>
-                <p className="font-serif text-[1.0625rem] text-ink">{col.title}</p>
-                <ul className="mt-3.5 space-y-2.5">
-                  {col.links.map((link) => (
-                    <li key={link.label}>
-                      {"to" in link ? (
-                        <Link
-                          to={link.to}
-                          className="text-[14px] text-ink-mid transition-colors hover:text-ink"
-                        >
-                          {link.label}
-                        </Link>
-                      ) : (
-                        <a
-                          href={link.href}
-                          className="text-[14px] text-ink-mid transition-colors hover:text-ink"
-                        >
-                          {link.label}
-                        </a>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </nav>
-            ))}
-          </div>
+          {/* Column 2: Workspaces */}
+          <nav aria-label="Workspaces" className="md:justify-self-center">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-ink-low">
+              Workspaces
+            </p>
+            <ul className="mt-4 space-y-2.5">
+              {WORKSPACE_LINKS.map((link) => (
+                <li key={link.label}>
+                  <Link
+                    to={link.to}
+                    className="text-[14px] text-ink-mid transition-colors hover:text-white"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+
+          {/* Column 3: Sections */}
+          <nav aria-label="Page sections" className="md:justify-self-end">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.12em] text-ink-low">
+              Sections
+            </p>
+            <ul className="mt-4 space-y-2.5">
+              {SECTION_LINKS.map((link) => (
+                <li key={link.label}>
+                  <a
+                    href={link.href}
+                    className="text-[14px] text-ink-mid transition-colors hover:text-white"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5 text-[13px] text-ink-low">
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-6 text-[13px] text-ink-low">
           <p translate="no">&copy; {new Date().getFullYear()} Dellivery NDR Rescue Agent</p>
           <p className="font-tech text-[12px]">EN · Hinglish · हिन्दी · தமிழ்</p>
         </div>

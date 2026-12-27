@@ -11,7 +11,7 @@ interface BrandPolicyFormProps {
 }
 
 const ACTION_CHOICES: Array<{ value: AllowedAction; label: string }> = [
-  { value: "reattempt", label: "Schedule reattempt" },
+  { value: "reattempt", label: "Reattempt" },
   { value: "address", label: "Update address" },
   { value: "prepaid", label: "COD → Prepaid" },
   { value: "rto", label: "Confirm RTO" },
@@ -24,9 +24,12 @@ const LANG_CHOICES: Array<{ value: SupportedLanguage; label: string }> = [
   { value: "ta", label: "Tamil (தமிழ்)" },
 ];
 
+const FIELD_CLASS =
+  "h-9 w-full rounded-lg border border-white/12 bg-[#111116] px-3 text-[13px] text-[var(--ink-primary)] focus-visible:border-white/35 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/20";
+
 /**
- * Grouped preference-row policy editor inspired by ReUI Settings 12:
- * Each row pairs a plain-English setting description on the left with its control on the right.
+ * Grouped human-psychology policy editor:
+ * 1. Voice & Escalation  2. Automation Guardrails  3. Follow-up Limits
  */
 export function BrandPolicyForm({ brand, onSaved }: BrandPolicyFormProps) {
   const [tone, setTone] = useState(brand.tone);
@@ -98,149 +101,155 @@ export function BrandPolicyForm({ brand, onSaved }: BrandPolicyFormProps) {
   };
 
   return (
-    <form onSubmit={(e) => void handleSubmit(e)} className="divide-y divide-[var(--border-hairline)]">
-      {/* Row 1: Conversation Tone */}
-      <div className="grid gap-3 py-4 first:pt-0 sm:grid-cols-[1fr_280px] sm:items-center">
-        <div>
-          <label
-            htmlFor="brand-tone"
-            className="text-[14px] font-medium text-[var(--ink-primary)]"
-          >
-            Conversation tone
-          </label>
-          <p className="mt-0.5 text-[13px] text-[var(--ink-muted)]">
-            Style instruction injected into every automated reply for this brand.
-          </p>
-        </div>
-        <input
-          id="brand-tone"
-          type="text"
-          maxLength={80}
-          value={tone}
-          onChange={(e) => setTone(e.target.value)}
-          placeholder="e.g. warm, crisp, luxury-polite"
-          className="h-9 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[13px] text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        />
-      </div>
+    <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
+      {/* Group 1: Voice & Escalation */}
+      <fieldset className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[#0d0d12] p-4">
+        <legend className="px-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+          1. Voice &amp; Escalation
+        </legend>
 
-      {/* Row 2: Escalation Support Phone */}
-      <div className="grid gap-3 py-4 sm:grid-cols-[1fr_280px] sm:items-center">
-        <div>
-          <label
-            htmlFor="brand-phone"
-            className="text-[14px] font-medium text-[var(--ink-primary)]"
-          >
-            Escalation support phone
-          </label>
-          <p className="mt-0.5 text-[13px] text-[var(--ink-muted)]">
-            Shared with buyers when a thread is escalated or flagged for abuse.
-          </p>
-        </div>
-        <input
-          id="brand-phone"
-          type="tel"
-          maxLength={40}
-          value={escalationPhone}
-          onChange={(e) => setEscalationPhone(e.target.value)}
-          placeholder="1800-123-4567"
-          className="font-tech h-9 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[13px] text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        />
-      </div>
-
-      {/* Row 3: Allowed Automated Actions */}
-      <div className="grid gap-3 py-4 sm:grid-cols-[1fr_280px] sm:items-start">
-        <div>
-          <p className="text-[14px] font-medium text-[var(--ink-primary)]">
-            Allowed rescue actions
-          </p>
-          <p className="mt-0.5 text-[13px] text-[var(--ink-muted)]">
-            Choose which TMS mutations the AI may confirm and commit.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {ACTION_CHOICES.map((opt) => (
-            <label
-              key={opt.value}
-              className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-sidebar)] px-3 py-2 text-[13px] text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
-            >
-              <Checkbox
-                checked={actions.includes(opt.value)}
-                onCheckedChange={() => toggleAction(opt.value)}
-              />
-              <span className="truncate">{opt.label}</span>
+        <div className="grid gap-3 sm:grid-cols-[1fr_260px] sm:items-center">
+          <div>
+            <label htmlFor="brand-tone" className="text-[13.5px] font-medium text-[var(--ink-primary)]">
+              Conversation tone
             </label>
-          ))}
+            <p className="mt-0.5 text-[12.5px] text-[var(--ink-muted)]">
+              How the AI addresses buyers in every automated message.
+            </p>
+          </div>
+          <input
+            id="brand-tone"
+            type="text"
+            maxLength={80}
+            value={tone}
+            onChange={(e) => setTone(e.target.value)}
+            placeholder="e.g. warm, crisp, luxury-polite"
+            className={FIELD_CLASS}
+          />
         </div>
-      </div>
 
-      {/* Row 4: Supported Languages */}
-      <div className="grid gap-3 py-4 sm:grid-cols-[1fr_280px] sm:items-start">
-        <div>
-          <p className="text-[14px] font-medium text-[var(--ink-primary)]">
-            Supported languages
-          </p>
-          <p className="mt-0.5 text-[13px] text-[var(--ink-muted)]">
-            Languages enabled for buyer detection and localized confirmation prompts.
-          </p>
-        </div>
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {LANG_CHOICES.map((opt) => (
-            <label
-              key={opt.value}
-              className="flex cursor-pointer items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-sidebar)] px-3 py-2 text-[13px] text-[var(--ink-primary)] hover:bg-[var(--bg-hover)]"
-            >
-              <Checkbox
-                checked={languages.includes(opt.value)}
-                onCheckedChange={() => toggleLang(opt.value)}
-              />
-              <span className="truncate">{opt.label}</span>
+        <div className="grid gap-3 border-t border-white/[0.06] pt-4 sm:grid-cols-[1fr_260px] sm:items-center">
+          <div>
+            <label htmlFor="brand-phone" className="text-[13.5px] font-medium text-[var(--ink-primary)]">
+              Escalation support phone
             </label>
-          ))}
+            <p className="mt-0.5 text-[12.5px] text-[var(--ink-muted)]">
+              Shared when a thread escalates to human ops or flags abuse.
+            </p>
+          </div>
+          <input
+            id="brand-phone"
+            type="tel"
+            maxLength={40}
+            value={escalationPhone}
+            onChange={(e) => setEscalationPhone(e.target.value)}
+            placeholder="1800-123-4567"
+            className={`font-tech ${FIELD_CLASS}`}
+          />
         </div>
-      </div>
+      </fieldset>
 
-      {/* Row 5: Max No-Reply Reminders */}
-      <div className="grid gap-3 py-4 sm:grid-cols-[1fr_280px] sm:items-center">
-        <div>
-          <label
-            htmlFor="brand-reminders"
-            className="text-[14px] font-medium text-[var(--ink-primary)]"
+      {/* Group 2: Automation Guardrails */}
+      <fieldset className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[#0d0d12] p-4">
+        <legend className="px-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+          2. Automation Guardrails
+        </legend>
+
+        <div className="grid gap-3 sm:grid-cols-[1fr_340px] sm:items-start">
+          <div>
+            <p className="text-[13.5px] font-medium text-[var(--ink-primary)]">
+              Allowed TMS actions
+            </p>
+            <p className="mt-0.5 text-[12.5px] text-[var(--ink-muted)]">
+              Unchecked actions will be handed off to human ops instead of auto-committing.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {ACTION_CHOICES.map((opt) => (
+              <label
+                key={opt.value}
+                className="flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 bg-[#111116] px-3 py-2 text-[12.5px] text-[var(--ink-primary)] hover:border-white/20"
+              >
+                <Checkbox
+                  checked={actions.includes(opt.value)}
+                  onCheckedChange={() => toggleAction(opt.value)}
+                />
+                <span className="whitespace-nowrap">{opt.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid gap-3 border-t border-white/[0.06] pt-4 sm:grid-cols-[1fr_340px] sm:items-start">
+          <div>
+            <p className="text-[13.5px] font-medium text-[var(--ink-primary)]">
+              Supported languages
+            </p>
+            <p className="mt-0.5 text-[12.5px] text-[var(--ink-muted)]">
+              Buyers replying in these scripts receive localized confirmation prompts.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {LANG_CHOICES.map((opt) => (
+              <label
+                key={opt.value}
+                className="flex cursor-pointer items-center gap-2 rounded-lg border border-white/10 bg-[#111116] px-3 py-2 text-[12.5px] text-[var(--ink-primary)] hover:border-white/20"
+              >
+                <Checkbox
+                  checked={languages.includes(opt.value)}
+                  onCheckedChange={() => toggleLang(opt.value)}
+                />
+                <span className="whitespace-nowrap">{opt.label}</span>
+              </label>
+            ))}
+          </div>
+        </div>
+      </fieldset>
+
+      {/* Group 3: Follow-up Limits */}
+      <fieldset className="space-y-4 rounded-xl border border-[var(--border-hairline)] bg-[#0d0d12] p-4">
+        <legend className="px-1.5 text-[11.5px] font-semibold uppercase tracking-wider text-[var(--ink-muted)]">
+          3. Follow-up Limits
+        </legend>
+
+        <div className="grid gap-3 sm:grid-cols-[1fr_260px] sm:items-center">
+          <div>
+            <label htmlFor="brand-reminders" className="text-[13.5px] font-medium text-[var(--ink-primary)]">
+              No-reply reminder cap
+            </label>
+            <p className="mt-0.5 text-[12.5px] text-[var(--ink-muted)]">
+              Maximum automated follow-ups before escalating to ops.
+            </p>
+          </div>
+          <select
+            id="brand-reminders"
+            value={maxReminders}
+            onChange={(e) => setMaxReminders(Number(e.target.value))}
+            className={`font-tech ${FIELD_CLASS}`}
           >
-            No-reply reminder cap
-          </label>
-          <p className="mt-0.5 text-[13px] text-[var(--ink-muted)]">
-            Number of automated nudges before handing off to ops.
-          </p>
+            <option value={0}>0 — Escalate immediately</option>
+            <option value={1}>1 reminder</option>
+            <option value={2}>2 reminders</option>
+          </select>
         </div>
-        <select
-          id="brand-reminders"
-          value={maxReminders}
-          onChange={(e) => setMaxReminders(Number(e.target.value))}
-          className="font-tech h-9 w-full rounded-lg border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 text-[13px] text-[var(--ink-primary)]"
-        >
-          <option value={0}>0 — Escalate immediately</option>
-          <option value={1}>1 reminder</option>
-          <option value={2}>2 reminders</option>
-        </select>
-      </div>
 
-      {/* Row 6: Voice Fallback */}
-      <div className="flex items-center justify-between gap-4 py-4">
-        <div>
-          <p className="text-[14px] font-medium text-[var(--ink-primary)]">Voice fallback</p>
-          <p className="mt-0.5 text-[13px] text-[var(--ink-muted)]">
-            Allow voice escalation when WhatsApp outreach gets no response.
-          </p>
+        <div className="flex items-center justify-between gap-4 border-t border-white/[0.06] pt-4">
+          <div>
+            <p className="text-[13.5px] font-medium text-[var(--ink-primary)]">Voice fallback</p>
+            <p className="mt-0.5 text-[12.5px] text-[var(--ink-muted)]">
+              Permit automated voice outreach when WhatsApp messages go unanswered.
+            </p>
+          </div>
+          <Switch checked={voiceFallback} onCheckedChange={setVoiceFallback} />
         </div>
-        <Switch checked={voiceFallback} onCheckedChange={setVoiceFallback} />
-      </div>
+      </fieldset>
 
       {/* Footer Save Bar */}
-      <div className="pt-4">
+      <div>
         {error && (
           <p
             role="alert"
-            className="mb-3 rounded-lg bg-[var(--status-red-bg)] px-3 py-2 text-[13px] text-[var(--status-red)]"
+            className="mb-3 rounded-lg border border-[var(--status-red)]/30 bg-[var(--status-red-bg)] px-3 py-2 text-[13px] text-[var(--status-red)]"
           >
             {error}
           </p>

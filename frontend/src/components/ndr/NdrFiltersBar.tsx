@@ -1,11 +1,8 @@
 import { Search, X } from "lucide-react";
-import { SegmentedControl } from "@/components/segmented-control";
 
 export type FunnelTab = "required" | "requested" | "closed";
 
 interface NdrFiltersBarProps {
-  tab: FunnelTab;
-  counts: { required: number; requested: number; closed: number };
   awbQuery: string;
   reasonFilter: string;
   brandFilter: string;
@@ -18,8 +15,6 @@ interface NdrFiltersBarProps {
 }
 
 export function NdrFiltersBar({
-  tab,
-  counts,
   awbQuery,
   reasonFilter,
   brandFilter,
@@ -31,33 +26,7 @@ export function NdrFiltersBar({
   onClearFilters,
 }: NdrFiltersBarProps) {
   return (
-    <div className="silver-rim space-y-3 rounded-xl border border-[var(--border-hairline)] bg-[#0a0a0d] p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedControl
-          label="Shipments status filter"
-          radius="rounded"
-          size="sm"
-          value={tab}
-          onValueChange={(v) => onSetParam("tab", v)}
-          options={[
-            { value: "required", label: `Action required (${counts.required})` },
-            { value: "requested", label: `Rescued (${counts.requested})` },
-            { value: "closed", label: `RTO / Opted out (${counts.closed})` },
-          ]}
-        />
-
-        {hasFilters && (
-          <button
-            type="button"
-            onClick={onClearFilters}
-            className="inline-flex cursor-pointer items-center gap-1 text-[13px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink-primary)]"
-          >
-            <X className="size-3.5" aria-hidden="true" />
-            <span>Clear filters</span>
-          </button>
-        )}
-      </div>
-
+    <div className="silver-rim rounded-xl border border-[var(--border-hairline)] bg-[#0a0a0d] p-3.5">
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
           <Search
@@ -128,6 +97,17 @@ export function NdrFiltersBar({
           <option value="bot">AI bot only</option>
           <option value="human">Human takeover</option>
         </select>
+
+        {hasFilters && (
+          <button
+            type="button"
+            onClick={onClearFilters}
+            className="ml-auto inline-flex h-9 cursor-pointer items-center gap-1 rounded-lg px-2.5 text-[12.5px] font-medium text-[var(--ink-muted)] hover:bg-white/[0.05] hover:text-white"
+          >
+            <X className="size-3.5" aria-hidden="true" />
+            <span>Clear</span>
+          </button>
+        )}
       </div>
     </div>
   );

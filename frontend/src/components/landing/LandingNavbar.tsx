@@ -74,10 +74,6 @@ export function LandingNavbar() {
           </nav>
 
           <div className="hidden items-center gap-3 lg:flex">
-            <span className="hidden items-center gap-2 rounded-full border border-line bg-wash px-3 py-1.5 text-[12px] font-medium text-ink-mid xl:flex">
-              <span aria-hidden="true" className="size-1.5 rounded-full bg-good" />
-              Gurugram Pilot · Live
-            </span>
             <Link
               to="/overview"
               className="text-[14px] font-medium text-ink-mid transition-colors hover:text-ink"

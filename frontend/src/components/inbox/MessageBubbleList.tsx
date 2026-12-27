@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowDown, Bot, ExternalLink, Headphones, User } from "lucide-react";
+import { ArrowDown, ExternalLink } from "lucide-react";
 import { formatIstTime } from "@/api/client";
 import type { ConversationSummaryOut, MessageOut } from "@/api/types";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { OpsAvatar } from "@/components/inbox/OpsAvatar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useOpsPersona } from "@/lib/avatars";
 
 interface MessageBubbleListProps {
   conversation: ConversationSummaryOut;
@@ -35,15 +36,15 @@ function renderMessageText(text: string) {
 }
 
 /**
- * Editorial Activity-Stream Chat Surface inspired by shadcn/ui June 2026 Chat Components
- * (Message, Bubble, Marker, MessageScroller) — centered max-w-[680px] reading measure,
- * crisp monochrome hierarchy, and sticky scroll-to-latest pill.
+ * Balanced obsidian chat feed with distinct DiceBear avatars for Customer, AI Bot,
+ * and Human Ops-in-charge, plus calm reading measure (max-w-[620px]).
  */
 export function MessageBubbleList({
   conversation,
   messages,
   loading,
 }: MessageBubbleListProps) {
+  const { persona } = useOpsPersona();
   const scrollRef = useRef<HTMLDivElement>(null);
   const endRef = useRef<HTMLDivElement>(null);
   const stickToBottomRef = useRef(true);
@@ -75,8 +76,8 @@ export function MessageBubbleList({
 
   if (loading && messages.length === 0) {
     return (
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5">
-        <div className="mx-auto max-w-[680px] space-y-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-5 sm:px-6">
+        <div className="mx-auto max-w-[820px] space-y-4">
           <Skeleton className="h-16 w-3/4 rounded-2xl" />
           <Skeleton className="ml-auto h-14 w-2/3 rounded-2xl" />
           <Skeleton className="h-12 w-1/2 rounded-2xl" />
@@ -86,17 +87,17 @@ export function MessageBubbleList({
   }
 
   return (
-    <div className="relative min-h-0 flex-1 bg-[#0b0b0e]">
+    <div className="relative min-h-0 flex-1 bg-[#09090c]">
       <div
         ref={scrollRef}
         onScroll={handleScroll}
         className="h-full overflow-y-auto overscroll-contain px-4 py-5 sm:px-6"
       >
-        <div className="mx-auto flex max-w-[680px] flex-col gap-5">
-          {/* Marker pill for shipment context */}
+        <div className="mx-auto flex max-w-[820px] flex-col gap-4">
+          {/* Context Marker */}
           <div className="flex items-center gap-3">
             <div className="h-px flex-1 bg-[var(--border-hairline)]" />
-            <span className="font-tech rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-0.5 text-[12px] text-[var(--ink-muted)]">
+            <span className="font-tech rounded-full border border-[var(--border-hairline)] bg-[var(--bg-surface)] px-3 py-0.5 text-[11px] text-[var(--ink-muted)]">
               {conversation.reason_code.replace(/_/g, " ")} · Attempt #{conversation.attempt_no}
             </span>
             <div className="h-px flex-1 bg-[var(--border-hairline)]" />
@@ -115,50 +116,45 @@ export function MessageBubbleList({
               const senderLabel = isCustomer
                 ? conversation.customer_first_name
                 : isHumanAgent
-                  ? "Ops Agent"
+                  ? persona.name
                   : "Dellivery AI";
 
               return (
                 <article
                   key={msg.id}
-                  className={`flex gap-3 ${isRight ? "flex-row-reverse" : "flex-row"}`}
+                  className={`flex gap-2.5 ${isRight ? "flex-row-reverse" : "flex-row"}`}
                 >
-                  <Avatar className="mt-1 size-8 shrink-0">
-                    <AvatarFallback
-                      className={
-                        isCustomer
-                          ? "border border-[var(--border-hairline)] bg-[var(--paper-wash)] text-[var(--ink-primary)]"
-                          : isHumanAgent
-                            ? "border border-[var(--bubble-human-border)]/50 bg-[var(--bubble-human-bg)] text-[var(--status-amber)]"
-                            : "bg-primary text-primary-foreground"
-                      }
-                    >
-                      {isCustomer ? (
-                        <User className="size-4" aria-hidden="true" />
-                      ) : isHumanAgent ? (
-                        <Headphones className="size-4" aria-hidden="true" />
-                      ) : (
-                        <Bot className="size-4" aria-hidden="true" />
-                      )}
-                    </AvatarFallback>
-                  </Avatar>
+                  <OpsAvatar
+                    role={isCustomer ? "customer" : isHumanAgent ? "human" : "bot"}
+                    seed={`${conversation.awb}-${conversation.id}`}
+                    persona={persona}
+                    alt={senderLabel}
+                    size="md"
+                    className="mt-1"
+                  />
 
                   <div
-                    className={`flex max-w-[85%] min-w-0 flex-col ${isRight ? "items-end" : "items-start"}`}
+                    className={`flex max-w-[82%] min-w-0 flex-col ${isRight ? "items-end" : "items-start"}`}
                   >
-                    <div className="mb-1.5 flex items-center gap-2 text-[12px] text-[var(--ink-muted)]">
+                    <div className="mb-1 flex flex-wrap items-center gap-1.5 text-[12px] text-[var(--ink-muted)]">
                       <span className="font-medium text-[var(--ink-secondary)]">{senderLabel}</span>
-                      {isHumanAgent && (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--bubble-human-border)]/45 bg-[var(--bubble-human-bg)] px-2 py-0.5 text-[12px] font-medium text-[var(--status-amber)]">
-                          Human Ops
-                        </span>
-                      )}
+                      <span
+                        className={
+                          isCustomer
+                            ? "rounded-full border border-[var(--border-hairline)] bg-white/[0.04] px-1.5 py-0.2 text-[11px] text-[var(--ink-muted)]"
+                            : isHumanAgent
+                              ? "rounded-full border border-[var(--bubble-human-border)]/50 bg-[var(--bubble-human-bg)] px-1.5 py-0.2 text-[11px] font-medium text-[var(--status-amber)]"
+                              : "rounded-full border border-white/12 bg-white/[0.05] px-1.5 py-0.2 text-[11px] text-[#c7cbd4]"
+                        }
+                      >
+                        {isCustomer ? "Customer" : isHumanAgent ? "Human Ops" : "AI Bot"}
+                      </span>
                       {msg.detected_language && (
-                        <span className="font-tech uppercase text-[var(--ink-low)]">
+                        <span className="font-tech text-[11px] uppercase text-[var(--ink-low)]">
                           {msg.detected_language}
                         </span>
                       )}
-                      <span className="font-tech text-[var(--ink-low)]">
+                      <span className="font-tech text-[11px] text-[var(--ink-low)]">
                         {formatIstTime(msg.created_at)}
                       </span>
                     </div>
@@ -166,10 +162,10 @@ export function MessageBubbleList({
                     <div
                       className={
                         isCustomer
-                          ? "indic-copy rounded-2xl rounded-tl-sm border border-[var(--border-hairline)] bg-[#17171d] px-4 py-3 text-[14px] leading-relaxed whitespace-pre-wrap break-words text-[var(--ink-primary)]"
+                          ? "indic-copy rounded-2xl rounded-tl-sm border border-[var(--border-hairline)] bg-[#16161c] px-3.5 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words text-[var(--ink-primary)]"
                           : isHumanAgent
-                            ? "indic-copy rounded-2xl rounded-tr-sm border border-[var(--bubble-human-border)]/55 bg-[var(--bubble-human-bg)] px-4 py-3 text-[14px] leading-relaxed whitespace-pre-wrap break-words text-[var(--ink-primary)]"
-                            : "silver-rim indic-copy rounded-2xl rounded-tr-sm border border-white/[0.1] bg-[#111115] px-4 py-3 text-[14px] leading-relaxed whitespace-pre-wrap break-words text-[var(--ink-primary)]"
+                            ? "indic-copy rounded-2xl rounded-tr-sm border border-[var(--bubble-human-border)]/55 bg-[var(--bubble-human-bg)] px-3.5 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words text-[var(--ink-primary)]"
+                            : "silver-rim indic-copy rounded-2xl rounded-tr-sm border border-white/[0.1] bg-[#111116] px-3.5 py-2.5 text-[13.5px] leading-relaxed whitespace-pre-wrap break-words text-[var(--ink-primary)]"
                       }
                     >
                       {renderMessageText(msg.text)}

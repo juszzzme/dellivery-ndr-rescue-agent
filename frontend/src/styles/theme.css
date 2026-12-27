@@ -155,6 +155,12 @@
     touch-action: manipulation;
   }
 
+  select,
+  option {
+    background-color: #111116;
+    color: var(--ink-primary);
+  }
+
   ::selection {
     background: rgba(255, 255, 255, 0.16);
     color: #ffffff;
@@ -217,6 +223,47 @@
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+}
+
+/* Editorial blur-fade entrance + slow silver metallic sheen sweep for "to silent RTO" */
+@keyframes hero-rto-enter {
+  0% {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate3d(0, 10px, 0);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hero-rto-sheen-sweep {
+  0% {
+    background-position: 140% 0;
+  }
+  100% {
+    background-position: -140% 0;
+  }
+}
+
+.hero-rto-sheen {
+  background: linear-gradient(
+    110deg,
+    #9f937e 0%,
+    #cfc2ab 38%,
+    #fff9ee 50%,
+    #cfc2ab 62%,
+    #9f937e 100%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation:
+    hero-rto-enter 720ms cubic-bezier(0.16, 1, 0.3, 1) 120ms both,
+    hero-rto-sheen-sweep 7.5s cubic-bezier(0.4, 0, 0.2, 1) 900ms infinite;
 }
 
 /* 60fps horizontal silver pulse gliding along thin section divider hairlines */
@@ -381,8 +428,18 @@
     transition: none !important;
   }
   .silver-rail-beam,
-  .section-line-beam {
+  .section-line-beam,
+  .hero-rto-sheen {
     animation: none !important;
+  }
+  .silver-rail-beam,
+  .section-line-beam {
     opacity: 0 !important;
+  }
+  .hero-rto-sheen {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    background-position: 50% 0 !important;
   }
 }

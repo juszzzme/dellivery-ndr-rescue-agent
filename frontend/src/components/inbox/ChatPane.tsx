@@ -1,19 +1,11 @@
-import { useState, type FormEvent } from "react";
-import {
-  Bot,
-  Headphones,
-  Loader2,
-  Lock,
-  MessageSquare,
-  PanelRightClose,
-  PanelRightOpen,
-  Send,
-} from "lucide-react";
+import { useState } from "react";
+import { Bot, Headphones, Loader2, Lock, MessageSquare, PanelRight } from "lucide-react";
 import { api, ApiError } from "@/api/client";
 import type { ConversationSummaryOut, MessageOut } from "@/api/types";
 import { CopyButton } from "@/components/copy-button";
+import { InboxComposerDeck } from "@/components/inbox/InboxComposerDeck";
 import { MessageBubbleList } from "@/components/inbox/MessageBubbleList";
-import { SimulatorDock } from "@/components/inbox/SimulatorDock";
+import { OpsAvatar } from "@/components/inbox/OpsAvatar";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -21,7 +13,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 
 interface ChatPaneProps {
   conversation: ConversationSummaryOut | null;
@@ -33,8 +25,6 @@ interface ChatPaneProps {
   onRefreshThread: () => void;
 }
 
-const MAX_AGENT_CHARS = 2000;
-
 export function ChatPane({
   conversation,
   messages,
@@ -45,8 +35,6 @@ export function ChatPane({
   onRefreshThread,
 }: ChatPaneProps) {
   const [togglingOwner, setTogglingOwner] = useState(false);
-  const [agentText, setAgentText] = useState("");
-  const [sendingAgent, setSendingAgent] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
   if (!conversation) {
@@ -87,39 +75,29 @@ export function ChatPane({
     }
   };
 
-  const handleSendAgentMessage = async (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = agentText.trim();
-    if (!trimmed || !isHumanOwner || isEval || sendingAgent) return;
-    setSendingAgent(true);
-    setActionError(null);
-    try {
-      await api.sendAgentMessage(conversation.id, trimmed);
-      setAgentText("");
-      onRefreshThread();
-    } catch (err: unknown) {
-      setActionError(err instanceof ApiError ? err.detail : "Failed to send Ops message.");
-    } finally {
-      setSendingAgent(false);
-    }
-  };
-
   return (
     <section
       aria-label={`Chat with ${conversation.customer_first_name}`}
-      className="flex min-w-0 flex-1 flex-col bg-[var(--bg-surface)]"
+      className="flex min-w-0 flex-1 flex-col bg-[#09090c]"
     >
-      {/* Clean Thread Header */}
-      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] px-4">
+      {/* Clean Thread Header with Customer Avatar, Take Over, and Explicit Details Button */}
+      <div className="flex h-12 shrink-0 items-center justify-between gap-2 border-b border-[var(--border-hairline)] bg-[#060608] px-3.5 sm:px-4">
         <div className="flex min-w-0 items-center gap-2">
+          <OpsAvatar
+            role="customer"
+            seed={`${conversation.awb}-${conversation.id}`}
+            alt={conversation.customer_first_name}
+            size="sm"
+          />
+
           <Breadcrumb>
-            <BreadcrumbList className="flex-nowrap text-[14px]">
-              <BreadcrumbItem className="hidden lg:inline-flex">
+            <BreadcrumbList className="flex-nowrap text-[13.5px]">
+              <BreadcrumbItem className="hidden xl:inline-flex">
                 <span translate="no" className="text-[var(--ink-muted)]">
                   {conversation.brand}
                 </span>
               </BreadcrumbItem>
-              <BreadcrumbSeparator className="hidden lg:inline-flex" />
+              <BreadcrumbSeparator className="hidden xl:inline-flex" />
               <BreadcrumbItem className="min-w-0">
                 <BreadcrumbPage className="truncate font-semibold text-[var(--ink-primary)]">
                   {conversation.customer_first_name}
@@ -142,31 +120,32 @@ export function ChatPane({
           />
 
           {isEval && (
-            <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-hover)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--ink-secondary)]">
+            <span className="hidden shrink-0 items-center gap-1 rounded-full border border-[var(--border-hairline)] bg-[var(--bg-hover)] px-2 py-0.5 text-[11.5px] font-medium text-[var(--ink-secondary)] sm:inline-flex">
               <Lock className="size-3" aria-hidden="true" />
-              Eval — Read only
+              Eval
             </span>
           )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5">
           <div className={isEval ? "pointer-events-none opacity-60" : ""}>
             <button
               type="button"
               disabled={isEval || togglingOwner}
               onClick={() => void handleToggleOwner()}
-              className={`inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+              className={cn(
+                "inline-flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-[12.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring sm:px-3",
                 isHumanOwner
                   ? "border border-[var(--status-amber)]/40 bg-[var(--status-amber-bg)] text-[var(--status-amber)] hover:opacity-90"
-                  : "btn-silver"
-              }`}
+                  : "btn-silver",
+              )}
             >
               {togglingOwner ? (
                 <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
               ) : isHumanOwner ? (
-                <Bot className="size-4" aria-hidden="true" />
+                <Bot className="size-3.5" aria-hidden="true" />
               ) : (
-                <Headphones className="size-4" aria-hidden="true" />
+                <Headphones className="size-3.5" aria-hidden="true" />
               )}
               <span>{isHumanOwner ? "Hand back" : "Take over"}</span>
             </button>
@@ -175,14 +154,16 @@ export function ChatPane({
           <button
             type="button"
             onClick={onToggleInspector}
-            aria-label={inspectorOpen ? "Collapse shipment details" : "Open shipment details"}
-            className="grid size-8 cursor-pointer place-items-center rounded-lg text-[var(--ink-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--ink-primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {inspectorOpen ? (
-              <PanelRightClose className="size-4" aria-hidden="true" />
-            ) : (
-              <PanelRightOpen className="size-4" aria-hidden="true" />
+            aria-pressed={inspectorOpen}
+            className={cn(
+              "hidden h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-2.5 text-[12.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:inline-flex",
+              inspectorOpen
+                ? "silver-rim border-white/18 bg-white/[0.09] text-white"
+                : "border-[var(--border-hairline)] bg-[#0d0d11] text-[var(--ink-secondary)] hover:bg-white/[0.06] hover:text-white",
             )}
+          >
+            <PanelRight className="size-3.5" aria-hidden="true" />
+            <span>Details</span>
           </button>
         </div>
       </div>
@@ -196,58 +177,16 @@ export function ChatPane({
         </div>
       )}
 
-      {/* Editorial Activity-Stream Chat Surface */}
+      {/* Balanced Activity-Stream Chat Surface */}
       <MessageBubbleList conversation={conversation} messages={messages} loading={loading} />
 
-      {/* Collapsible Bottom Simulator Dock */}
-      <SimulatorDock conversation={conversation} onTurnComplete={onRefreshThread} />
-
-      {/* Sticky Human Agent Composer */}
-      <form
-        onSubmit={(e) => void handleSendAgentMessage(e)}
-        className={`shrink-0 border-t border-[var(--border-hairline)] bg-[var(--bg-surface)] px-4 py-3 ${
-          isEval ? "pointer-events-none opacity-60" : ""
-        }`}
-      >
-        <div className="mx-auto flex max-w-[680px] items-end gap-2">
-          <Textarea
-            name="agent-reply"
-            aria-label="Send message as Human Ops Agent"
-            rows={2}
-            maxLength={MAX_AGENT_CHARS}
-            disabled={!isHumanOwner || isEval || sendingAgent}
-            value={agentText}
-            onChange={(e) => setAgentText(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                void handleSendAgentMessage(e);
-              }
-            }}
-            placeholder={
-              isEval
-                ? "Eval conversations are strictly read-only."
-                : isHumanOwner
-                  ? "Reply as Human Ops Agent (Enter to send, Shift+Enter for newline)…"
-                  : "Click “Take over” above to reply manually as an Ops Agent…"
-            }
-            className="min-h-[56px] max-h-28 resize-none text-[13px]"
-          />
-          <button
-            type="submit"
-            disabled={!isHumanOwner || isEval || sendingAgent || !agentText.trim()}
-            aria-label="Send Human Ops reply"
-            className="btn-silver inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-3.5 text-[13px] font-medium disabled:opacity-40"
-          >
-            {sendingAgent ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            ) : (
-              <Send className="size-4" aria-hidden="true" />
-            )}
-            <span>Send</span>
-          </button>
-        </div>
-      </form>
+      {/* Unified Mode-Switched Rich Composer (Customer Simulator vs Human Ops) */}
+      <InboxComposerDeck
+        conversation={conversation}
+        togglingOwner={togglingOwner}
+        onTakeOver={() => void handleToggleOwner()}
+        onTurnComplete={onRefreshThread}
+      />
     </section>
   );
 }

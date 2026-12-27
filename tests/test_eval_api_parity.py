@@ -1005,3 +1005,34 @@ async def test_red_first_sandbox_create_ndr_honors_non_default_brand_locally() -
     finally:
         await tms_client.aclose()
         await engine.dispose()
+
+
+@pytest.mark.asyncio
+async def test_red_first_sandbox_create_ndr_randomizes_mock_kurta_item() -> None:
+    """Sandbox NDR creation keeps upstream POST strictly 3 keys and replaces hardcoded Kurta."""
+    engine, factory, app, _, _, tms_client, _, _, _ = await _build_parity_harness()
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="http://test"
+        ) as client:
+            turn0_texts: set[str] = set()
+            for i in range(6):
+                resp = await client.post(
+                    "/api/sandbox/create-ndr",
+                    json={
+                        "reason_code": "COD_NOT_READY",
+                        "preferred_language": "en",
+                        "brand": "default",
+                        "customer_name": f"Buyer{i}",
+                    },
+                )
+                assert resp.status_code == 200
+                msgs = resp.json()["messages"]
+                assert len(msgs) == 1
+                text = msgs[0]["text"]
+                assert "Kurta" not in text
+                turn0_texts.add(text)
+            assert len(turn0_texts) >= 2
+    finally:
+        await tms_client.aclose()
+        await engine.dispose()
