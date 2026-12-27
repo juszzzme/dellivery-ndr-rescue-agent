@@ -19,7 +19,11 @@ export function useTurnstileGate(enabled: boolean, onError: (msg: string) => voi
   const siteKey = (import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined) ?? "";
 
   useEffect(() => {
-    if (!enabled || captchaReady || !siteKey) return;
+    if (!enabled || captchaReady) return;
+    if (!siteKey) {
+      onError("Verification widget key is not configured (VITE_TURNSTILE_SITE_KEY).");
+      return;
+    }
     let widgetId: string | undefined;
 
     const renderWidget = () => {
@@ -43,11 +47,20 @@ export function useTurnstileGate(enabled: boolean, onError: (msg: string) => voi
     if (window.turnstile) {
       renderWidget();
     } else {
-      const script = document.createElement("script");
-      script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
-      script.async = true;
-      script.onload = renderWidget;
-      document.head.appendChild(script);
+      const existing = document.querySelector<HTMLScriptElement>(
+        'script[src*="challenges.cloudflare.com/turnstile"]',
+      );
+      if (existing) {
+        existing.addEventListener("load", renderWidget, { once: true });
+      } else {
+        const script = document.createElement("script");
+        script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+        script.async = true;
+        script.onload = renderWidget;
+        script.onerror = () =>
+          onError("Could not load Cloudflare Turnstile (check ad-blocker or network).");
+        document.head.appendChild(script);
+      }
     }
 
     return () => {

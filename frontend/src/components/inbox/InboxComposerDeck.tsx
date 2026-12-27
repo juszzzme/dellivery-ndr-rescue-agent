@@ -46,12 +46,14 @@ export function InboxComposerDeck({
   const [error, setError] = useState<string | null>(null);
   const [mobileCollapsed, setMobileCollapsed] = useState(false);
 
+  const healthReady = health !== null;
   const captchaEnabled = Boolean(health?.captcha_enabled);
   const handleCaptchaError = useCallback((msg: string) => setError(msg), []);
   const { captchaReady, turnstileRef, resetCaptcha } = useTurnstileGate(
     captchaEnabled && mode === "simulator" && !isEval,
     handleCaptchaError,
   );
+  const simLocked = isEval || !healthReady || (captchaEnabled && !captchaReady);
 
   useEffect(() => {
     setMode(isHumanOwner ? "human" : "simulator");
@@ -64,7 +66,7 @@ export function InboxComposerDeck({
 
   const sendSimulated = async (msgText: string) => {
     const trimmed = msgText.trim();
-    if (!trimmed || isEval || sending) return;
+    if (!trimmed || simLocked || sending) return;
     setSending(true);
     setError(null);
     setFeedback(null);
@@ -78,8 +80,12 @@ export function InboxComposerDeck({
       }
       onTurnComplete();
     } catch (err: unknown) {
-      if (err instanceof ApiError && err.status === 403 && captchaEnabled) resetCaptcha();
-      setError(err instanceof ApiError ? err.detail : "Failed to run simulator turn.");
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403) && captchaEnabled) {
+        resetCaptcha();
+        setError("Session verification required — please complete the check above and retry.");
+      } else {
+        setError(err instanceof ApiError ? err.detail : "Failed to run simulator turn.");
+      }
     } finally {
       setSending(false);
     }
@@ -104,7 +110,7 @@ export function InboxComposerDeck({
   };
 
   const handleTimeout = async () => {
-    if (isEval || timingOut) return;
+    if (simLocked || timingOut) return;
     setTimingOut(true);
     setError(null);
     setFeedback(null);
@@ -113,7 +119,12 @@ export function InboxComposerDeck({
       setFeedback(`Timeout action: ${res.action.replace(/_/g, " ")}`);
       onTurnComplete();
     } catch (err: unknown) {
-      setError(err instanceof ApiError ? err.detail : "Failed to simulate timeout.");
+      if (err instanceof ApiError && (err.status === 401 || err.status === 403) && captchaEnabled) {
+        resetCaptcha();
+        setError("Session verification required — please complete the check above and retry.");
+      } else {
+        setError(err instanceof ApiError ? err.detail : "Failed to simulate timeout.");
+      }
     } finally {
       setTimingOut(false);
     }
@@ -150,7 +161,7 @@ export function InboxComposerDeck({
                 <button
                   key={chip.label}
                   type="button"
-                  disabled={sending || isEval || (captchaEnabled && !captchaReady)}
+                  disabled={sending || simLocked}
                   onClick={() => void sendSimulated(chip.text)}
                   className="shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-[var(--border-hairline)] bg-[#101015] px-2.5 py-0.5 text-[11.5px] text-[var(--ink-secondary)] transition-colors hover:border-white/25 hover:bg-white/[0.06] hover:text-white disabled:opacity-45"
                 >
@@ -179,7 +190,7 @@ export function InboxComposerDeck({
               }}
               placeholder={`Reply as ${conversation.customer_first_name} (EN / Hinglish / HI / TA)…`}
               submitLabel="Send as Customer"
-              disabled={isEval || (captchaEnabled && !captchaReady)}
+              disabled={simLocked}
               submitting={sending}
               accentTone="simulator"
               footerLeft={
