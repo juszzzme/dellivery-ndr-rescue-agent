@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Headphones } from "lucide-react";
+import { useEffect, useState, type FormEvent } from "react";
+import { Headphones, Loader2 } from "lucide-react";
 import { api, ApiError } from "@/api/client";
 import type { ConversationSummaryOut } from "@/api/types";
 import { ComposerModeBar, type ComposerMode } from "@/components/inbox/ComposerModeBar";
 import { OpsAvatar } from "@/components/inbox/OpsAvatar";
 import { RichComposer } from "@/components/inbox/RichComposer";
+import { TurnstileGate } from "@/components/shared/TurnstileGate";
 import { useOps } from "@/context/OpsContext";
-import { useTurnstileGate } from "@/hooks/useTurnstileGate";
+import { isSessionResetError } from "@/hooks/useTurnstileGate";
 import { useOpsPersona } from "@/lib/avatars";
 import { cn } from "@/lib/utils";
 
@@ -32,7 +33,7 @@ export function InboxComposerDeck({
   onTakeOver,
   onTurnComplete,
 }: InboxComposerDeckProps) {
-  const { health } = useOps();
+  const { health, simSessionReady, resetSimSession } = useOps();
   const { persona } = useOpsPersona();
   const isEval = conversation.is_eval;
   const isHumanOwner = conversation.owner === "human";
@@ -48,12 +49,8 @@ export function InboxComposerDeck({
 
   const healthReady = health !== null;
   const captchaEnabled = Boolean(health?.captcha_enabled);
-  const handleCaptchaError = useCallback((msg: string) => setError(msg), []);
-  const { captchaReady, turnstileRef, resetCaptcha } = useTurnstileGate(
-    captchaEnabled && mode === "simulator" && !isEval,
-    handleCaptchaError,
-  );
-  const simLocked = isEval || !healthReady || (captchaEnabled && !captchaReady);
+  const needsCaptcha = captchaEnabled && !simSessionReady && !isEval;
+  const simLocked = isEval || !healthReady || needsCaptcha;
 
   useEffect(() => {
     setMode(isHumanOwner ? "human" : "simulator");
@@ -80,8 +77,8 @@ export function InboxComposerDeck({
       }
       onTurnComplete();
     } catch (err: unknown) {
-      if (err instanceof ApiError && (err.status === 401 || err.status === 403) && captchaEnabled) {
-        resetCaptcha();
+      if (captchaEnabled && isSessionResetError(err)) {
+        resetSimSession();
         setError("Session verification required — please complete the check above and retry.");
       } else {
         setError(err instanceof ApiError ? err.detail : "Failed to run simulator turn.");
@@ -110,7 +107,7 @@ export function InboxComposerDeck({
   };
 
   const handleTimeout = async () => {
-    if (simLocked || timingOut) return;
+    if (isEval || !healthReady || timingOut) return;
     setTimingOut(true);
     setError(null);
     setFeedback(null);
@@ -119,12 +116,7 @@ export function InboxComposerDeck({
       setFeedback(`Timeout action: ${res.action.replace(/_/g, " ")}`);
       onTurnComplete();
     } catch (err: unknown) {
-      if (err instanceof ApiError && (err.status === 401 || err.status === 403) && captchaEnabled) {
-        resetCaptcha();
-        setError("Session verification required — please complete the check above and retry.");
-      } else {
-        setError(err instanceof ApiError ? err.detail : "Failed to simulate timeout.");
-      }
+      setError(err instanceof ApiError ? err.detail : "Failed to simulate timeout.");
     } finally {
       setTimingOut(false);
     }
@@ -170,14 +162,14 @@ export function InboxComposerDeck({
               ))}
             </div>
 
-            {captchaEnabled && !captchaReady && (
-              <div className="rounded-lg border border-[var(--border-hairline)] bg-[#0d0d11] p-2.5">
-                <p className="mb-1.5 text-[12px] text-[var(--ink-muted)]">
-                  Verify once to unlock 30 simulated turns:
-                </p>
-                <div ref={turnstileRef} />
+            {!healthReady && !isEval && (
+              <div className="flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[#0d0d11] px-3 py-2 text-[12px] text-[var(--ink-muted)]">
+                <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
+                <span>Connecting to backend… Customer simulator will unlock once ready.</span>
               </div>
             )}
+
+            <TurnstileGate enabled={needsCaptcha && mode === "simulator"} />
 
             <RichComposer
               name="sim-customer-input"

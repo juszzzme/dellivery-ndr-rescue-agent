@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { api } from "@/api/client";
+import { api, getSimSessionToken, setSimSessionToken } from "@/api/client";
 import type { HealthResponse, MetricsOut, SyncNowResponse } from "@/api/types";
 import { useSmartPoll } from "@/hooks/useSmartPoll";
 
@@ -25,6 +25,9 @@ interface OpsContextValue {
   syncNow: () => Promise<SyncNowResponse | null>;
   refreshMetrics: () => void;
   alertCount: number;
+  simSessionReady: boolean;
+  markSimSessionReady: (token: string) => void;
+  resetSimSession: () => void;
 }
 
 const OpsContext = createContext<OpsContextValue | null>(null);
@@ -44,42 +47,69 @@ export function OpsProvider({
   const [includeEval, setIncludeEval] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [lastSync, setLastSync] = useState<SyncNowResponse | null>(null);
+  const [simSessionReady, setSimSessionReady] = useState(() => Boolean(getSimSessionToken()));
   const consecutiveErrorsRef = useRef(0);
+
+  const markSimSessionReady = useCallback((token: string) => {
+    setSimSessionToken(token);
+    setSimSessionReady(true);
+  }, []);
+
+  const resetSimSession = useCallback(() => {
+    setSimSessionToken(null);
+    setSimSessionReady(false);
+  }, []);
 
   const isAbortLike = (err: unknown, signal?: AbortSignal) =>
     Boolean(signal?.aborted) ||
     (err instanceof DOMException && err.name === "AbortError") ||
     (err instanceof Error && err.name === "AbortError");
 
-  // DB-free /healthz boot check with >1.5s Render Free cold-start notice
+  // DB-free /healthz boot check with >1.5s Render Free cold-start notice & automatic retry
   useEffect(() => {
     if (!pollingEnabled) return;
+    let cancelled = false;
+    let retryTimer: number | undefined;
+    let attempt = 0;
     const controller = new AbortController();
     const slowTimer = window.setTimeout(() => setWakingBackend(true), 1500);
 
-    api
-      .healthz(controller.signal)
-      .then((res) => {
-        consecutiveErrorsRef.current = 0;
-        setHealth(res);
-        setBackendError(null);
-      })
-      .catch((err: unknown) => {
-        if (isAbortLike(err, controller.signal)) return;
-        consecutiveErrorsRef.current += 1;
-        if (consecutiveErrorsRef.current >= 2) {
-          setBackendError(
-            err instanceof Error ? err.message : "Backend temporarily unreachable.",
-          );
-        }
-      })
-      .finally(() => {
-        window.clearTimeout(slowTimer);
-        setWakingBackend(false);
-      });
+    const checkHealth = () => {
+      if (cancelled) return;
+      api
+        .healthz(controller.signal)
+        .then((res) => {
+          if (cancelled) return;
+          consecutiveErrorsRef.current = 0;
+          setHealth(res);
+          setBackendError(null);
+          window.clearTimeout(slowTimer);
+          setWakingBackend(false);
+        })
+        .catch((err: unknown) => {
+          if (cancelled || isAbortLike(err, controller.signal)) return;
+          consecutiveErrorsRef.current += 1;
+          attempt += 1;
+          if (consecutiveErrorsRef.current >= 2) {
+            setBackendError(
+              err instanceof Error ? err.message : "Backend temporarily unreachable.",
+            );
+          }
+          if (attempt < 6) {
+            retryTimer = window.setTimeout(checkHealth, 2500);
+          } else {
+            window.clearTimeout(slowTimer);
+            setWakingBackend(false);
+          }
+        });
+    };
+
+    checkHealth();
 
     return () => {
+      cancelled = true;
       window.clearTimeout(slowTimer);
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
       controller.abort();
     };
   }, [pollingEnabled]);
@@ -156,6 +186,9 @@ export function OpsProvider({
       syncNow,
       refreshMetrics: refreshNow,
       alertCount,
+      simSessionReady,
+      markSimSessionReady,
+      resetSimSession,
     }),
     [
       health,
@@ -169,6 +202,9 @@ export function OpsProvider({
       syncNow,
       refreshNow,
       alertCount,
+      simSessionReady,
+      markSimSessionReady,
+      resetSimSession,
     ],
   );
 

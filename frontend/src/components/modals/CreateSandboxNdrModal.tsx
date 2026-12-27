@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Loader2, PackagePlus } from "lucide-react";
 import { api, ApiError } from "@/api/client";
 import type { BrandConfigOut, SupportedLanguage } from "@/api/types";
+import { TurnstileGate } from "@/components/shared/TurnstileGate";
 import {
   Dialog,
   DialogContent,
@@ -12,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useOps } from "@/context/OpsContext";
+import { isSessionResetError } from "@/hooks/useTurnstileGate";
 
 interface CreateSandboxNdrModalProps {
   open: boolean;
@@ -38,7 +40,7 @@ const FIELD_CLASS =
 
 export function CreateSandboxNdrModal({ open, onOpenChange }: CreateSandboxNdrModalProps) {
   const navigate = useNavigate();
-  const { refreshMetrics } = useOps();
+  const { health, simSessionReady, resetSimSession, refreshMetrics } = useOps();
   const [brands, setBrands] = useState<BrandConfigOut[]>([]);
   const [reasonCode, setReasonCode] = useState("COD_NOT_READY");
   const [language, setLanguage] = useState<SupportedLanguage>("hinglish");
@@ -46,6 +48,11 @@ export function CreateSandboxNdrModal({ open, onOpenChange }: CreateSandboxNdrMo
   const [customerName, setCustomerName] = useState("Aarav Sharma");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const healthReady = health !== null;
+  const captchaEnabled = Boolean(health?.captcha_enabled);
+  const needsCaptcha = open && captchaEnabled && !simSessionReady;
+  const submitBlocked = submitting || !healthReady || needsCaptcha;
 
   useEffect(() => {
     if (!open) return;
@@ -59,6 +66,7 @@ export function CreateSandboxNdrModal({ open, onOpenChange }: CreateSandboxNdrMo
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitBlocked) return;
     setSubmitting(true);
     setError(null);
     try {
@@ -73,11 +81,16 @@ export function CreateSandboxNdrModal({ open, onOpenChange }: CreateSandboxNdrMo
       // Use ?select=<awb> so the new thread opens WITHOUT hiding earlier sandbox threads
       navigate(`/inbox?select=${encodeURIComponent(created.awb)}`);
     } catch (err: unknown) {
-      setError(
-        err instanceof ApiError
-          ? err.detail
-          : "Could not create sandbox NDR. Verify backend and TMS sandbox connectivity.",
-      );
+      if (captchaEnabled && isSessionResetError(err)) {
+        resetSimSession();
+        setError("Session verification required — please complete the check above and retry.");
+      } else {
+        setError(
+          err instanceof ApiError
+            ? err.detail
+            : "Could not create sandbox NDR. Verify backend and TMS sandbox connectivity.",
+        );
+      }
     } finally {
       setSubmitting(false);
     }
@@ -195,6 +208,18 @@ export function CreateSandboxNdrModal({ open, onOpenChange }: CreateSandboxNdrMo
             />
           </div>
 
+          {!healthReady && (
+            <div className="flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[#0d0d11] px-3 py-2 text-[12px] text-[var(--ink-muted)]">
+              <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
+              <span>Connecting to backend…</span>
+            </div>
+          )}
+
+          <TurnstileGate
+            enabled={needsCaptcha}
+            label="Verify once to create sandbox NDRs & chat as customer:"
+          />
+
           {error && (
             <p
               role="alert"
@@ -214,7 +239,7 @@ export function CreateSandboxNdrModal({ open, onOpenChange }: CreateSandboxNdrMo
             </button>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitBlocked}
               className="btn-silver inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-4 text-[13px] font-medium disabled:opacity-60"
             >
               {submitting && <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />}

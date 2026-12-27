@@ -124,9 +124,10 @@ cd backend && ../.venv/bin/alembic upgrade head
 # 3. Frontend setup (Node 20/22+)
 cd frontend && npm ci && npm run dev
 
-# 4. Run full test suite, linter, and automated eval harness
+# 4. Run full backend + frontend test suites, linters, and automated eval harness
 .venv/bin/pytest tests -v
 .venv/bin/ruff check --config backend/pyproject.toml backend tests eval
+cd frontend && npm test && npm run build && npm run lint && cd ..
 .venv/bin/python eval/run_eval.py --mode mock                 # zero-cost smoke (325 rows)
 .venv/bin/python eval/run_eval.py --mode live --provider sarvam --concurrency 2 --write-report
 ```
@@ -143,7 +144,7 @@ cd frontend && npm ci && npm run dev
 ## Test Access & Feature Status
 
 - **Live Ops Console (Zero-Login Demo):** Open [https://www.zaheer-ndr.dev](https://www.zaheer-ndr.dev) in an incognito window (no username/password required). Note: Render Free cold-starts in ~15–35s on first visit after 15 min idle.
-- **Customer Simulator Testing:** Open `/inbox`, complete the 1-time Cloudflare Turnstile check in the composer, or click **New NDR** to spawn a fresh sandbox order.
+- **Customer Simulator Testing:** Open `/inbox` or click **New NDR** to spawn a fresh sandbox order; completing the 1-time Cloudflare Turnstile check in either place unlocks both flows for 30 turns / 30 min.
 - **Automated Evaluator Endpoints:** `/api/eval/conversations` and `/api/eval/conversations/{id}/messages` are live (`ENABLE_EVAL_ENDPOINTS=true`) and never gated by Turnstile.
 
 | Requirement | Status | Implementation |
@@ -167,5 +168,5 @@ cd frontend && npm ci && npm run dev
 - **Where human verification & Red-First engineering caught real bugs:**
   - Audited the 325-row live eval baseline (`242/300` → `300/300`) and fixed 5 real root causes with Red-First unit tests (Sarvam HTTP 429 retry backoff, `"stop wasting my time"` false opt-out vs. abuse escalation, Tamil combining-mark `\b` regex boundary, Hindi online-payment intent disambiguation, and universal `STOP` script carryover).
   - Ran a 60-row stratified Sarvam vs. Gemini showdown (`60/60` vs. `53/60`) and switched fallback from `gemini-3.6-flash` (503 spikes) to `gemini-3.1-flash-lite`.
-  - Fixed Render Neon `DATABASE_URL` formatting, `tick.yml` cold-start warm-up, and frontend refresh/mobile overflow issues.
+  - Fixed Render Neon `DATABASE_URL` formatting, `tick.yml` cold-start warm-up, frontend refresh/mobile overflow issues, and added a Red-First Vitest + React Testing Library suite (`49/49` passing across 17 test files) covering every frontend checkpoint: shared Cloudflare Turnstile gate, API client, Neon `document.hidden` polling, incremental message deduplication, TopBar/CreditBell, Landing, Overview KPIs, 3-pane Inbox (`QueuePane`, `ChatPane`, `InspectorPane`, `EventTimeline`, `InboxComposerDeck`, `ManualOverrideDialog`), New Sandbox NDR modal, NDR Table, Brand Policy Studio, and IST non-Sunday date math.
 - **Where AI is deliberately NOT used at runtime:** IST/Sunday date math (`dates.py`), 3-step pincode/address rules (`address_rules.py`), TMS confirmation gate (`fsm.py`), PII scrubbing & `[UNIT_1]` tokenization (`pii.py`), `STOP`/no-promise guards (`guards.py`), and idempotent outbox reconciliation (`outbox.py`) are all **100% deterministic Python**.
