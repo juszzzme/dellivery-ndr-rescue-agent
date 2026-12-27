@@ -28,6 +28,7 @@ interface OpsContextValue {
   simSessionReady: boolean;
   markSimSessionReady: (token: string) => void;
   resetSimSession: () => void;
+  retryHealth: () => void;
 }
 
 const OpsContext = createContext<OpsContextValue | null>(null);
@@ -48,6 +49,7 @@ export function OpsProvider({
   const [syncing, setSyncing] = useState(false);
   const [lastSync, setLastSync] = useState<SyncNowResponse | null>(null);
   const [simSessionReady, setSimSessionReady] = useState(() => Boolean(getSimSessionToken()));
+  const [healthRetryNonce, setHealthRetryNonce] = useState(0);
   const consecutiveErrorsRef = useRef(0);
 
   const markSimSessionReady = useCallback((token: string) => {
@@ -60,22 +62,36 @@ export function OpsProvider({
     setSimSessionReady(false);
   }, []);
 
+  const retryHealth = useCallback(() => {
+    setHealthRetryNonce((n) => n + 1);
+  }, []);
+
   const isAbortLike = (err: unknown, signal?: AbortSignal) =>
     Boolean(signal?.aborted) ||
     (err instanceof DOMException && err.name === "AbortError") ||
     (err instanceof Error && err.name === "AbortError");
 
-  // DB-free /healthz boot check with >1.5s Render Free cold-start notice & automatic retry
+  // DB-free /healthz boot check with >1.5s Render Free cold-start notice & persistent visibility-aware retry
   useEffect(() => {
-    if (!pollingEnabled) return;
+    if (!pollingEnabled || health !== null) return;
     let cancelled = false;
     let retryTimer: number | undefined;
     let attempt = 0;
-    const controller = new AbortController();
+    let activeController: AbortController | null = null;
     const slowTimer = window.setTimeout(() => setWakingBackend(true), 1500);
 
+    const scheduleNext = () => {
+      if (cancelled || document.hidden) return;
+      const delayMs = attempt <= 2 ? 2000 : attempt <= 5 ? 3000 : 5000;
+      if (retryTimer !== undefined) window.clearTimeout(retryTimer);
+      retryTimer = window.setTimeout(checkHealth, delayMs);
+    };
+
     const checkHealth = () => {
-      if (cancelled) return;
+      if (cancelled || document.hidden) return;
+      activeController?.abort();
+      const controller = new AbortController();
+      activeController = controller;
       api
         .healthz(controller.signal)
         .then((res) => {
@@ -95,24 +111,33 @@ export function OpsProvider({
               err instanceof Error ? err.message : "Backend temporarily unreachable.",
             );
           }
-          if (attempt < 6) {
-            retryTimer = window.setTimeout(checkHealth, 2500);
-          } else {
-            window.clearTimeout(slowTimer);
-            setWakingBackend(false);
-          }
+          scheduleNext();
         });
     };
 
+    const onVisibility = () => {
+      if (document.hidden) {
+        if (retryTimer !== undefined) {
+          window.clearTimeout(retryTimer);
+          retryTimer = undefined;
+        }
+        activeController?.abort();
+      } else {
+        checkHealth();
+      }
+    };
+
+    document.addEventListener("visibilitychange", onVisibility);
     checkHealth();
 
     return () => {
       cancelled = true;
+      document.removeEventListener("visibilitychange", onVisibility);
       window.clearTimeout(slowTimer);
       if (retryTimer !== undefined) window.clearTimeout(retryTimer);
-      controller.abort();
+      activeController?.abort();
     };
-  }, [pollingEnabled]);
+  }, [pollingEnabled, health, healthRetryNonce]);
 
   const fetchMetrics = useCallback(
     async (signal: AbortSignal) => {
@@ -121,12 +146,6 @@ export function OpsProvider({
         consecutiveErrorsRef.current = 0;
         setMetrics(data);
         setBackendError(null);
-        if (!health) {
-          void api
-            .healthz(signal)
-            .then((res) => setHealth(res))
-            .catch(() => {});
-        }
       } catch (err: unknown) {
         if (isAbortLike(err, signal)) return;
         consecutiveErrorsRef.current += 1;
@@ -139,7 +158,7 @@ export function OpsProvider({
         setMetricsLoading(false);
       }
     },
-    [includeEval, health],
+    [includeEval],
   );
 
   const { refreshNow } = useSmartPoll(fetchMetrics, [includeEval], {
@@ -189,6 +208,7 @@ export function OpsProvider({
       simSessionReady,
       markSimSessionReady,
       resetSimSession,
+      retryHealth,
     }),
     [
       health,
@@ -205,6 +225,7 @@ export function OpsProvider({
       simSessionReady,
       markSimSessionReady,
       resetSimSession,
+      retryHealth,
     ],
   );
 

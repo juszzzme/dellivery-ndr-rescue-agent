@@ -5,7 +5,7 @@ import { api, getSimSessionToken } from "@/api/client";
 import { OpsProvider, useOps } from "@/context/OpsContext";
 
 function OpsProbe() {
-  const { health, simSessionReady, markSimSessionReady, resetSimSession } = useOps();
+  const { health, simSessionReady, markSimSessionReady, resetSimSession, retryHealth } = useOps();
   return (
     <div>
       <span data-testid="health-status">{health ? health.status : "null"}</span>
@@ -15,6 +15,9 @@ function OpsProbe() {
       </button>
       <button type="button" onClick={() => resetSimSession()}>
         Reset Ready
+      </button>
+      <button type="button" onClick={() => retryHealth()}>
+        Retry Health
       </button>
     </div>
   );
@@ -53,5 +56,27 @@ describe("OpsProvider", () => {
     await user.click(screen.getByRole("button", { name: "Reset Ready" }));
     expect(screen.getByTestId("sim-ready")).toHaveTextContent("false");
     expect(getSimSessionToken()).toBeNull();
+  });
+
+  it("recovers immediately when retryHealth() is triggered after repeated failures", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(api, "getMetrics").mockRejectedValue(new Error("offline"));
+    const healthSpy = vi
+      .spyOn(api, "healthz")
+      .mockRejectedValueOnce(new Error("timeout"))
+      .mockResolvedValue({ status: "ok", version: "1.0.0", captcha_enabled: true });
+
+    render(
+      <OpsProvider pollingEnabled={true}>
+        <OpsProbe />
+      </OpsProvider>,
+    );
+
+    await waitFor(() => expect(healthSpy).toHaveBeenCalledTimes(1));
+    await user.click(screen.getByRole("button", { name: "Retry Health" }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("health-status")).toHaveTextContent("ok");
+    });
   });
 });

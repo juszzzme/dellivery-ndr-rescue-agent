@@ -33,7 +33,7 @@ export function InboxComposerDeck({
   onTakeOver,
   onTurnComplete,
 }: InboxComposerDeckProps) {
-  const { health, simSessionReady, resetSimSession } = useOps();
+  const { health, backendError, simSessionReady, resetSimSession, retryHealth } = useOps();
   const { persona } = useOpsPersona();
   const isEval = conversation.is_eval;
   const isHumanOwner = conversation.owner === "human";
@@ -163,9 +163,22 @@ export function InboxComposerDeck({
             </div>
 
             {!healthReady && !isEval && (
-              <div className="flex items-center gap-2 rounded-lg border border-[var(--border-hairline)] bg-[#0d0d11] px-3 py-2 text-[12px] text-[var(--ink-muted)]">
-                <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
-                <span>Connecting to backend… Customer simulator will unlock once ready.</span>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--border-hairline)] bg-[#0d0d11] px-3 py-2 text-[12px] text-[var(--ink-muted)]">
+                <span className="inline-flex items-center gap-2">
+                  <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
+                  <span>
+                    {backendError
+                      ? `Connecting to backend (${backendError})…`
+                      : "Connecting to backend… Customer simulator will unlock once ready."}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  onClick={retryHealth}
+                  className="inline-flex h-6 shrink-0 cursor-pointer items-center rounded-md border border-white/15 bg-white/[0.05] px-2 text-[11px] font-medium text-[var(--ink-primary)] hover:bg-white/[0.1]"
+                >
+                  Retry
+                </button>
               </div>
             )}
 

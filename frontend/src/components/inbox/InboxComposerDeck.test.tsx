@@ -64,6 +64,7 @@ function makeOpsState(overrides: {
       setSimSessionToken(null);
       state.simSessionReady = false;
     }),
+    retryHealth: vi.fn(),
   };
   return state;
 }
@@ -112,8 +113,10 @@ describe("InboxComposerDeck", () => {
     expect(textarea).toHaveValue("");
   });
 
-  it("shows explicit connecting status instead of silent lockout while /healthz is pending", () => {
-    mockUseOps.mockReturnValue(makeOpsState({ health: null }));
+  it("shows explicit connecting status with a working Retry button while /healthz is pending", async () => {
+    const user = userEvent.setup();
+    const ops = makeOpsState({ health: null });
+    mockUseOps.mockReturnValue(ops);
 
     render(
       <InboxComposerDeck
@@ -126,6 +129,8 @@ describe("InboxComposerDeck", () => {
 
     expect(screen.getByLabelText("Simulate customer reply")).toBeDisabled();
     expect(screen.getByText(/connecting to backend/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /retry/i }));
+    expect(ops.retryHealth).toHaveBeenCalledTimes(1);
   });
 
   it("mounts Turnstile with dark theme + error callbacks even when script tag already exists, and unlocks on verify", async () => {
