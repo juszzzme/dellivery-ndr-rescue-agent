@@ -101,7 +101,44 @@ sequenceDiagram
 
 ---
 
-## 4. 3-Layer PII Boundary & Security Controls
+## 4. Relational Data Model (8 PostgreSQL Tables)
+
+```mermaid
+erDiagram
+    brand_configs ||--o{ conversations : "governs policy"
+    conversations ||--o{ messages : "contains"
+    conversations ||--o{ shipment_events : "logs timeline"
+    conversations ||--o{ tms_write_intents : "guards writes"
+    conversations ||--o{ llm_usage_logs : "tracks cost"
+    opt_outs ||--o{ conversations : "blocks outreach"
+```
+
+| Table | Purpose | Key Safety / Concurrency Columns |
+| :--- | :--- | :--- |
+| `brand_configs` | Per-brand policy (`G2`) | `brand_name`, `tone`, `allowed_actions`, `languages`, `max_reminders`, `escalation_phone` |
+| `conversations` | Core NDR thread & FSM state | `tenant_hash`, `awb`, `phone_hash`, `phone_masked`, `fsm_state`, `owner`, `version`, `is_eval`, `eval_tms_api_key_enc` |
+| `messages` | Full chat transcript | `conversation_id`, `sender` (`bot`/`customer`/`human_agent`), `text` (PII-scrubbed), `detected_language` |
+| `shipment_events` | Immutable per-AWB audit timeline | `conversation_id`, `event_type`, `actor`, `details` JSONB |
+| `tms_write_intents` | Crash-safe Outbox ledger | `idempotency_key` (unique), `action`, `payload`, `status` (`PENDING`/`UNKNOWN_OUTCOME`/`COMMITTED`/`FAILED`), `attempts` |
+| `opt_outs` | Permanent `STOP` registry | `(tenant_hash, phone_hash)` unique index, `reason` |
+| `scheduled_jobs` | Cron cursors & reminder/alert state | `job_type`, `status`, `cursor` (e.g. `since_id`), `next_run_at` |
+| `llm_usage_logs` | Token & INR spend telemetry | `provider`, `model`, `prompt_tokens`, `cached_tokens`, `completion_tokens`, `cost_inr`, `is_eval` |
+
+---
+
+## 5. Key Architectural Trade-Offs
+
+| Decision | Trade-Off Made | Why We Chose It |
+| :--- | :--- | :--- |
+| **Hybrid FSM + Bounded LLM** over pure LLM tool-calling | Less freeform prose; replies come from vetted templates | Guarantees **0%** unauthorized discount promises, **100%** Hindi/Tamil script fidelity, deterministic IST non-Sunday dates, and Meta Utility pricing (`₹0.115/msg` vs `₹0.8631/msg` Marketing). |
+| **Sarvam Primary + Gemini Fallback** over single-provider LLM | Extra router + failover logic | Sarvam scored **60/60 (100%)** vs Gemini **53/60 (88.3%)** on our 60-row multilingual showdown; Gemini (`gemini-3.1-flash-lite`) provides automatic zero-downtime failover on HTTP 402/5xx. |
+| **Transactional Outbox (`tms_write_intents`)** over direct HTTP retry | Extra DB write before every TMS mutation | Prevents double-booked courier runs when legacy TMS drops responses after committing (`DROP_AFTER_COMMIT` verified). |
+| **30-Min Cron (`/internal/tick`) + Polling** over 24/7 worker / WebSockets | Up to 30 min cron lag; 2.5s active-tab poll | Keeps Neon Free at **~31 CU-hrs/mo** (`<< 100` CU-hr quota) with DB-free `/healthz` and `document.hidden` pause so the live demo stays up through **31 Jan 2027** at ₹0. |
+| **Zero-Login Demo Console** over full RBAC auth | Public read-only Ops visibility | Eliminates friction for evaluators while protecting writes via per-IP rate limits, 2,000-char caps, Cloudflare Turnstile on public simulator turns, `is_eval=True` `403` walls, and Fernet-encrypted eval keys. |
+
+---
+
+## 6. 3-Layer PII Boundary & Security Controls
 
 1. **Zero Raw PII to Third-Party LLMs:** Raw customer phone numbers, surnames, stored `address.line1`, and Bearer tokens are stripped before LLM Call #1 (`app/safety/pii.py`).
 2. **Reversible Indian Premise Tokenization:** Flat/house/room/hostel/PG/shop/gate numbers are replaced with `[UNIT_1]`, `[UNIT_2]` pre-LLM and detokenized locally at confirmation echo and TMS commit. Clean addresses parse 100% locally (`0%` LLM PII, `₹0` cost).
@@ -110,9 +147,9 @@ sequenceDiagram
 
 ---
 
-## 5. Free-Tier Hosting & Quota Engineering (SLA Through 31 Jan 2027)
+## 7. Free-Tier Hosting & Quota Engineering (SLA Through 31 Jan 2027)
 
 - **Frontend:** React + Vite + TypeScript + Tailwind CSS on **Vercel Free** (`https://www.zaheer-ndr.dev`), with SPA rewrites (`frontend/vercel.json`) and `document.hidden`-aware polling.
 - **Backend:** Python 3.12 + FastAPI + Async SQLAlchemy (`asyncpg`) + Alembic on **Render Free** (`render.yaml`), with a strictly **DB-free** `GET /healthz`.
-- **Database:** **Neon Free PostgreSQL** (8 tables: `conversations`, `messages`, `tms_write_intents`, `audit_events`, `opt_outs`, `brand_configs`, `llm_usage_logs`, `system_alerts`).
+- **Database:** **Neon Free PostgreSQL** (the 8 tables above).
 - **30-Min Cron:** `.github/workflows/tick.yml` warms `/healthz` and triggers `POST /internal/tick` (`max_pages=2`) every 30 minutes (~31 CU-hrs/month << Neon's 100 CU-hr/month limit).

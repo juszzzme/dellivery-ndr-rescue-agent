@@ -135,5 +135,37 @@ cd frontend && npm ci && npm run dev
 
 - **DB-Free Health Check:** `GET /healthz` never queries PostgreSQL, preventing spurious Neon wakes.
 - **Authenticated Cron:** `POST /internal/tick` requires `Authorization: Bearer $INTERNAL_TICK_SECRET` (invoked every 30 min via [`.github/workflows/tick.yml`](.github/workflows/tick.yml)).
-- **Turnstile Bot Shield:** Public simulator turns can be gated with Cloudflare Turnstile (`CAPTCHA_ENABLED=true`) without affecting `/api/eval/*`.
+- **Turnstile Bot Shield:** Public simulator turns are gated with Cloudflare Turnstile (`CAPTCHA_ENABLED=true`) without affecting `/api/eval/*`.
 - **Isolated LLM Budget Pools:** Public simulator spend (`SIM_DAILY_BUDGET_INR=3.0`) is isolated from evaluator runs (`EVAL_DAILY_BUDGET_INR=25.0`), with automatic failover and deduplicated Resend alerts.
+
+---
+
+## Test Access & Feature Status
+
+- **Live Ops Console (Zero-Login Demo):** Open [https://www.zaheer-ndr.dev](https://www.zaheer-ndr.dev) in an incognito window (no username/password required). Note: Render Free cold-starts in ~15–35s on first visit after 15 min idle.
+- **Customer Simulator Testing:** Open `/inbox`, complete the 1-time Cloudflare Turnstile check in the composer, or click **New NDR** to spawn a fresh sandbox order.
+- **Automated Evaluator Endpoints:** `/api/eval/conversations` and `/api/eval/conversations/{id}/messages` are live (`ENABLE_EVAL_ENDPOINTS=true`) and never gated by Turnstile.
+
+| Requirement | Status | Implementation |
+| :--- | :--- | :--- |
+| **M1** Discovery Brief (`docs/discovery.md`, ≤2 pages) | Done | 1,060 words, cohort math, KPIs, Week-1 guardrails |
+| **M2** TMS Integration (retries, 26 RPM bucket, pagination, idempotency) | Done | `backend/app/tms/client.py`, `rate_limiter.py`, `outbox.py` |
+| **M3** Multilingual Hybrid Agent (`en`, `hinglish`, `hi`, `ta`) | Done | `orchestrator.py`, `fsm.py`, `dates.py`, `address_rules.py` |
+| **M4** Crash-Safe Write-Back & Per-AWB Timeline | Done | `tms_write_intents` + `shipment_events` + `GET` reconcile |
+| **M5** Real-Time Ops Console (Overview, Inbox, NDR, Brands) | Done | `frontend/src/pages/*` + Takeover / Handback / Override |
+| **M6** Safety (3-layer PII boundary, no-promise, pre-takeover `STOP`) | Done | `safety/pii.py`, `safety/guards.py` (0/325 leaks) |
+| **G1** 300-Row Eval Harness & ₹/Rescued Ledger | Done | `eval/REPORT.md` (**300/300**, **25/25** adversarial, **₹0.76** blended) |
+| **G2** Per-Brand Policy Config | Done | `brand_configs` + `/brands` studio |
+| **Bonus #2 & #3** Live Pincode Check + Native Hindi/Tamil Script | Done | `120/120 (100%)` native script preservation |
+| **Bonus #1** Outbound AI Voice Calls | Out of scope | Deferred (TRAI `1601xx`/TCCCPR); 1-reminder → human escalation |
+
+---
+
+## AI Usage Log
+
+- **Where AI coding assistants helped:** Scaffolding FastAPI route schemas, React/Tailwind UI components, Alembic migrations, and generating adversarial test scaffolds.
+- **Where human verification & Red-First engineering caught real bugs:**
+  - Audited the 325-row live eval baseline (`242/300` → `300/300`) and fixed 5 real root causes with Red-First unit tests (Sarvam HTTP 429 retry backoff, `"stop wasting my time"` false opt-out vs. abuse escalation, Tamil combining-mark `\b` regex boundary, Hindi online-payment intent disambiguation, and universal `STOP` script carryover).
+  - Ran a 60-row stratified Sarvam vs. Gemini showdown (`60/60` vs. `53/60`) and switched fallback from `gemini-3.6-flash` (503 spikes) to `gemini-3.1-flash-lite`.
+  - Fixed Render Neon `DATABASE_URL` formatting, `tick.yml` cold-start warm-up, and frontend refresh/mobile overflow issues.
+- **Where AI is deliberately NOT used at runtime:** IST/Sunday date math (`dates.py`), 3-step pincode/address rules (`address_rules.py`), TMS confirmation gate (`fsm.py`), PII scrubbing & `[UNIT_1]` tokenization (`pii.py`), `STOP`/no-promise guards (`guards.py`), and idempotent outbox reconciliation (`outbox.py`) are all **100% deterministic Python**.
