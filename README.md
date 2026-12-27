@@ -4,7 +4,8 @@ An AI-powered delivery-rescue orchestrator and real-time operations console for 
 
 - **Discovery Brief (M1, ≤2 pages):** [`docs/discovery.md`](docs/discovery.md)
 - **Automated Evaluation Scorecard (G1, 325 live rows):** [`eval/REPORT.md`](eval/REPORT.md)
-- **Live Deployment:** Vercel Frontend (custom domain via GitHub Student Pack DNS) + Render Free FastAPI Backend + Neon Free PostgreSQL
+- **Live Frontend:** [https://www.zaheer-ndr.dev](https://www.zaheer-ndr.dev) (Vercel + custom `.dev` domain)
+- **Live Backend API:** [https://dellivery-ndr-api-yc1j.onrender.com/healthz](https://dellivery-ndr-api-yc1j.onrender.com/healthz) (Render Free + Neon Free PostgreSQL)
 
 ---
 

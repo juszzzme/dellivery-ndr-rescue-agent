@@ -24,7 +24,11 @@ jobs:
             echo "Missing BACKEND_URL or INTERNAL_TICK_SECRET repository secret."
             exit 1
           fi
-          curl --fail-with-body --silent --show-error --max-time 25 \
+          # Wake Render Free if cold-sleeping (DB-free /healthz, up to 60s)
+          curl --fail --silent --show-error --max-time 60 \
+            "${BACKEND_URL%/}/healthz" > /dev/null
+          # Run authenticated tick (max_pages=2)
+          curl --fail-with-body --silent --show-error --max-time 45 \
             -X POST "${BACKEND_URL%/}/internal/tick" \
             -H "Authorization: Bearer ${INTERNAL_TICK_SECRET}" \
             -H "Content-Type: application/json"
