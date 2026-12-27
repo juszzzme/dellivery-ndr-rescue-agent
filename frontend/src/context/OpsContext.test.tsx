@@ -79,4 +79,47 @@ describe("OpsProvider", () => {
       expect(screen.getByTestId("health-status")).toHaveTextContent("ok");
     });
   });
+
+  it("unlocks health via metrics-alive fallback when /healthz is blocked by an ad-blocker", async () => {
+    vi.stubEnv("VITE_TURNSTILE_SITE_KEY", "0x4AAA_TEST");
+    vi.spyOn(api, "healthz").mockRejectedValue(new TypeError("NetworkError when attempting to fetch resource."));
+    vi.spyOn(api, "getMetrics").mockResolvedValue({
+      include_eval: false,
+      total_ndrs: 1,
+      contacted: 1,
+      resolved: 0,
+      rescued_pct: 0,
+      rto_confirmed: 0,
+      escalated_count: 0,
+      opted_out_count: 0,
+      open_count: 1,
+      median_ttr_seconds: null,
+      est_llm_cost_inr: 0,
+      est_llm_cost_per_rescued_inr: 0,
+      est_blended_cost_per_rescued_inr: 0,
+      by_reason_code: {},
+      by_language: {},
+      by_action: {},
+      llm_credit_status: {
+        primary_provider: "sarvam",
+        fallback_provider: "gemini",
+        active_provider: "sarvam",
+        primary_credit_exhausted: false,
+        sim_budget_tripped: false,
+        eval_budget_tripped: false,
+        last_alert_reason: null,
+        last_alert_at_ist: null,
+      },
+    });
+
+    render(
+      <OpsProvider pollingEnabled={true}>
+        <OpsProbe />
+      </OpsProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("health-status")).toHaveTextContent("ok");
+    });
+  });
 });

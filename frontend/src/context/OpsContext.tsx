@@ -146,6 +146,18 @@ export function OpsProvider({
         consecutiveErrorsRef.current = 0;
         setMetrics(data);
         setBackendError(null);
+        setWakingBackend(false);
+        // Metrics-alive fallback: if an ad-blocker blocks /healthz + /api/status, never trap UI
+        setHealth(
+          (prev) =>
+            prev ?? {
+              status: "ok",
+              version: "1.0.0",
+              captcha_enabled: Boolean(
+                ((import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined) ?? "").trim(),
+              ),
+            },
+        );
       } catch (err: unknown) {
         if (isAbortLike(err, signal)) return;
         consecutiveErrorsRef.current += 1;

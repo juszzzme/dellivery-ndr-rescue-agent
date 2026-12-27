@@ -54,6 +54,23 @@ describe("api/client", () => {
     });
   });
 
+  it("falls back to /api/status when /healthz is blocked by a client ad-blocker", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ status: "ok", version: "1.0.0", captcha_enabled: true }),
+      });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await api.healthz();
+    expect(res).toEqual({ status: "ok", version: "1.0.0", captcha_enabled: true });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(String(fetchMock.mock.calls[0]?.[0])).toMatch(/\/healthz$/);
+    expect(String(fetchMock.mock.calls[1]?.[0])).toMatch(/\/api\/status$/);
+  });
+
   it("persists and clears sim session token in sessionStorage", () => {
     expect(getSimSessionToken()).toBeNull();
     setSimSessionToken("tok-123");

@@ -115,8 +115,9 @@ def create_app(
     # Global scrubbed 500 handler (zero stack traces, DB URLs, or secrets in HTTP body)
     app_instance.add_exception_handler(Exception, scrubbed_exception_handler)
 
-    # DB-free healthcheck (NEVER injects a DB session — protects Neon Free 100 CU-hr quota!)
+    # DB-free healthcheck + ad-blocker-safe alias (NEVER inject a DB session — protects Neon Free!)
     @app_instance.get("/healthz", response_model=HealthResponse, tags=["health"])
+    @app_instance.get("/api/status", response_model=HealthResponse, tags=["health"])
     async def healthz() -> HealthResponse:
         return HealthResponse(
             status="ok",

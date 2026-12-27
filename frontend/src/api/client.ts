@@ -81,8 +81,20 @@ async function request<T>(
 }
 
 export const api = {
-  healthz(signal?: AbortSignal): Promise<HealthResponse> {
-    return request<HealthResponse>("/healthz", { signal });
+  async healthz(signal?: AbortSignal): Promise<HealthResponse> {
+    try {
+      return await request<HealthResponse>("/healthz", { signal });
+    } catch (err: unknown) {
+      if (
+        signal?.aborted ||
+        err instanceof ApiError ||
+        (err instanceof DOMException && err.name === "AbortError")
+      ) {
+        throw err;
+      }
+      // Fall back to /api/status when browser ad-blockers block /healthz (ERR_BLOCKED_BY_CLIENT)
+      return request<HealthResponse>("/api/status", { signal });
+    }
   },
 
   verifyCaptcha(token: string): Promise<VerifyCaptchaResponse> {
