@@ -243,7 +243,9 @@ async def sync_now(request: Request, session: DbSession) -> SyncNowResponse:
     orchestrator: Orchestrator = request.app.state.orchestrator
 
     try:
-        ndrs = await tms_client.list_open_ndrs(api_key, status="open", is_background=False)
+        ndrs = await tms_client.list_open_ndrs(
+            api_key, status="open", is_background=False, max_pages=2
+        )
     except TMSError as exc:
         raise HTTPException(status_code=502, detail="TMS sync failed") from exc
 

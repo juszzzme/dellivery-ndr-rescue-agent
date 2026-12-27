@@ -91,6 +91,12 @@ export function OpsProvider({
         consecutiveErrorsRef.current = 0;
         setMetrics(data);
         setBackendError(null);
+        if (!health) {
+          void api
+            .healthz(signal)
+            .then((res) => setHealth(res))
+            .catch(() => {});
+        }
       } catch (err: unknown) {
         if (isAbortLike(err, signal)) return;
         consecutiveErrorsRef.current += 1;
@@ -103,7 +109,7 @@ export function OpsProvider({
         setMetricsLoading(false);
       }
     },
-    [includeEval],
+    [includeEval, health],
   );
 
   const { refreshNow } = useSmartPoll(fetchMetrics, [includeEval], {
